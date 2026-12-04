@@ -334,4 +334,288 @@ clampQuotes();localStorage.setItem("flea-save",JSON.stringify(S));render();
  renderDetail();
 })();
 </script>
+
+<script id="eft-database-and-user-market">
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const baseRender=render,basePulse=pulseMarket,baseRenderMarket=renderMarket,baseRenderDetail=renderDetail;
+let ready=false,lastStatus="";
+window.__eftDatabaseReady=false;
+const handles=["Tarmac","Greybox","Northbound","SpareKey","ColdStart","NoSignal","Rook_7","DuctTape","Kite_04","LowProfile","TinCan","Patchwork","Fallow","Gritline","Moth_Unit","DeadLetter","Tundra_19","QuietRain","Latchkey","Backscatter","Silt","Copperhead","Static_9","HalfStep"];
+const fmt=n=>"€ "+(Math.round(n*100)/100).toLocaleString("en-IE",{minimumFractionDigits:2,maximumFractionDigits:2});
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const byItem=id=>S.items.find(x=>x.id===id);
+const byUser=id=>(S.marketUsers||[]).find(x=>x.id===id);
+function note(message,kind){S.marketActivity=S.marketActivity||[];S.marketActivity.unshift({message,kind:kind||"trade",at:Date.now()});if(S.marketActivity.length>35)S.marketActivity.length=35}
+function status(message,error){const e=$("eftDataStatus");if(e){e.textContent=message;e.classList.toggle("error",!!error)}lastStatus=message}
+function ui(){
+ const toolbar=$("page-market")?.querySelector(".toolbar");if(!toolbar)return;
+ if(!$("eftDataStatus")){const e=document.createElement("div");e.id="eftDataStatus";e.className="eft-status";toolbar.insertAdjacentElement("afterend",e)}
+ if(!$("eftCatalogResults")){const e=document.createElement("div");e.id="eftCatalogResults";e.className="catalog-results";e.hidden=true;$("eftDataStatus").insertAdjacentElement("afterend",e)}
+ if(!$("marketActivity")){const e=document.createElement("div");e.id="marketActivity";e.className="market-activity";$("marketEvent").insertAdjacentElement("afterend",e)}
+ if(!$("activeUserStat")){const e=document.createElement("div");e.className="stat";e.id="activeUserStat";e.innerHTML='<span>Simulated users</span><b id="activeUserCount">0</b>';$(".stats").appendChild(e)}
+ const tabs=$("page-market").querySelector(".tabs");
+ if(tabs&&!tabs.querySelector('[data-filter="marketUser"]')){const b=document.createElement("button");b.dataset.filter="marketUser";b.textContent="User listings";tabs.appendChild(b);b.onclick=()=>{tabs.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMarket()}}
+}
+function normalize(x){
+ const types=Array.isArray(x.types)?x.types:[];
+ const cat=x.category?.name||x.categories?.[0]?.name||"Other";
+ const rub=Number(x.avg24hPrice||x.lastLowPrice||x.low24hPrice||x.basePrice||0);
+ const price=Math.max(.01,Math.round(rub)/100);
+ return {id:"eft_"+x.id,eftId:x.id,name:x.name||x.shortName,shortName:x.shortName||x.name,cat,icon:"▦",iconUrl:x.iconLink||x.gridImageLink||"",wikiUrl:x.wikiLink||"",base:Math.max(.01,Math.round(Number(x.basePrice||rub))/100),price,demand:Math.abs(Number(x.changeLast48hPercent||0))>12?"High":Math.abs(Number(x.changeLast48hPercent||0))>4?"Medium":"Low",change:Number(x.changeLast48hPercent||0),weight:Number(x.weight||0),width:Number(x.width||1),height:Number(x.height||1),eftTypes:types,marketable:!types.includes("noFlea"),minLevelForFlea:x.minLevelForFlea??null};
+}
+async function fetchItems(){
+ const query="query FleaMarketItems { items(lang: en) { id name shortName basePrice width height iconLink gridImageLink wikiLink types avg24hPrice lastLowPrice low24hPrice high24hPrice changeLast48hPercent weight minLevelForFlea category { name } categories { name } } }";
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),30000);
+ try{
+  const res=await fetch("https://api.tarkov.dev/graphql",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query}),signal:ctl.signal});
+  if(!res.ok)throw Error("Tarkov.dev HTTP "+res.status);
+  const json=await res.json();if(json.errors?.length)throw Error(json.errors.map(x=>x.message).join("; "));
+  const raw=json.data?.items;if(!Array.isArray(raw)||raw.length<1000)throw Error("Incomplete item data: "+(raw?.length||0));
+  const items=raw.filter(x=>x&&x.id&&x.name).map(normalize);if(items.length<1000)throw Error("Only "+items.length+" valid items received");return items;
+ }finally{clearTimeout(timer)}
+}
+function marketPool(){return S.items.filter(x=>x.marketable!==false&&!x.legacy)}
+function preserveLegacy(items){
+ const refs=new Set([...(S.inventory||[]).map(x=>x.item),...(S.orders||[]).map(x=>x.item),...(S.offers||[]).map(x=>x.item),...(S.watchlist||[]),...Object.keys(S.priceAlerts||{})]);
+ return items.concat((S.items||[]).filter(x=>refs.has(x.id)&&!items.some(n=>n.id===x.id)).map(x=>({...x,legacy:true,marketable:false})));
+}
+function userReserved(id){return S.userBids.filter(b=>b.userId===id).reduce((n,b)=>n+b.price*b.qty,0)}
+function freeCash(u){return Math.max(0,u.wallet-userReserved(u.id))}
+function makeListing(u){
+ const stocks=u.inventory.filter(x=>x.qty>0&&byItem(x.item)?.marketable!==false);
+ if(!stocks.length)return false;
+ const st=pick(stocks),it=byItem(st.item),qty=Math.min(st.qty,rnd(1,Math.min(3,st.qty)));
+ st.qty-=qty;u.inventory=u.inventory.filter(x=>x.qty>0);
+ S.listings.push({id:"uL"+Math.random().toString(36).slice(2),item:it.id,price:Math.max(.01,Math.round(it.price*(.91+Math.random()*.25)*100)/100),qty,owner:"marketUser",marketUserId:u.id,age:0});
+ return true;
+}
+function makeBid(u){
+ const pool=marketPool().filter(x=>x.price>0&&freeCash(u)>x.price*.6);if(!pool.length)return false;
+ const it=pick(pool),price=Math.max(.01,Math.round(it.price*(.68+Math.random()*.25)*100)/100),qty=Math.min(rnd(1,3),Math.floor(freeCash(u)/price));
+ if(qty<1)return false;
+ S.userBids.push({id:"uB"+Math.random().toString(36).slice(2),item:it.id,price,qty,userId:u.id,createdAt:Date.now()});return true;
+}
+function seedMarket(){
+ const pool=marketPool();if(!pool.length)throw Error("No flea-eligible items in source database");
+ S.listings=(S.listings||[]).filter(x=>x.owner==="player"&&byItem(x.item));
+ S.npcBids=(S.npcBids||[]).filter(x=>byItem(x.item)?.legacy);
+ S.offers=(S.offers||[]).filter(x=>byItem(x.item));S.orders=(S.orders||[]).filter(x=>byItem(x.item));
+ S.marketUsers=handles.map((name,i)=>({id:"mu"+i,name,wallet:rnd(4500,32000),reputation:+(Math.random()*4.5+.2).toFixed(2),inventory:[],trades:0}));
+ S.userBids=[];S.marketActivity=[];
+ S.marketUsers.forEach(u=>{
+  for(let n=0;n<rnd(8,15);n++){const it=pick(pool),st=u.inventory.find(x=>x.item===it.id);if(st)st.qty+=rnd(1,5);else u.inventory.push({item:it.id,qty:rnd(1,5)})}
+  for(let n=0;n<4;n++)makeListing(u);
+  for(let n=0;n<3;n++)makeBid(u);
+ });
+ // A limited trader book remains as a separate counterparty, not a substitute for user listings.
+ const top=pool.slice().sort((a,b)=>b.price-a.price).slice(0,Math.min(180,pool.length));
+ top.forEach((it,i)=>{
+  const t=traderForCategory(it.cat,i),p=Math.max(.01,Math.round(it.price*(.98+Math.random()*.22)*100)/100);
+  S.listings.push({id:"tL"+Math.random().toString(36).slice(2),item:it.id,price:p,qty:rnd(1,4),owner:"npc",traderId:t.id});
+  [.91,.82].forEach((rate,j)=>S.npcBids.push({id:"tB"+it.id+"-"+j,item:it.id,tier:j+1,traderId:traderForCategory(it.cat,j).id,price:Math.max(.01,Math.round(it.price*rate*100)/100),qty:rnd(1,3)}));
+ });
+ S.priceHistory=S.priceHistory||{};
+ S.items.forEach(it=>{if(!S.priceHistory[it.id]&&S.listings.some(x=>x.item===it.id))S.priceHistory[it.id]=[{t:Date.now(),p:it.price}]});
+ S.lastPulse=Date.now();note("Market initialized with "+S.marketUsers.length+" simulated users","system");
+}
+function matchUserOrders(){
+ S.userBids.slice().sort((a,b)=>b.price-a.price).forEach(b=>{
+  const buyer=byUser(b.userId);if(!buyer||b.qty<=0)return;
+  const asks=S.listings.filter(x=>x.item===b.item&&x.owner==="marketUser"&&x.marketUserId!==buyer.id&&x.price<=b.price).sort((a,c)=>a.price-c.price);
+  asks.forEach(a=>{
+   if(b.qty<=0)return;const seller=byUser(a.marketUserId);if(!seller)return;
+   const qty=Math.min(b.qty,a.qty),cost=qty*a.price;if(cost>buyer.wallet)return;
+   buyer.wallet-=cost;seller.wallet+=cost;b.qty-=qty;a.qty-=qty;buyer.trades++;seller.trades++;
+   const it=byItem(b.item),st=buyer.inventory.find(x=>x.item===b.item);if(st)st.qty+=qty;else buyer.inventory.push({item:b.item,qty});
+   note(buyer.name+" bought "+qty+" × "+(it?.shortName||it?.name)+" from "+seller.name);
+   if(!a.qty)S.listings=S.listings.filter(x=>x.id!==a.id);
+  });
+  const offers=S.offers.filter(x=>x.item===b.item&&x.price<=b.price).sort((a,c)=>a.price-c.price);
+  offers.forEach(o=>{
+   if(b.qty<=0)return;const qty=Math.min(b.qty,o.qty),cost=qty*o.price;if(cost>buyer.wallet)return;
+   buyer.wallet-=cost;b.qty-=qty;o.qty-=qty;S.balance+=cost;buyer.trades++;
+   S.history.unshift({kind:"Sold to "+buyer.name,name:byItem(b.item)?.name||"Item",qty,total:cost,when:new Date().toLocaleString()});
+   note(buyer.name+" bought "+qty+" × "+(byItem(b.item)?.shortName||"item")+" from you","player");
+   if(!o.qty)S.offers=S.offers.filter(x=>x.id!==o.id);
+  });
+ });
+ S.userBids=S.userBids.filter(x=>x.qty>0);
+}
+function agentPulse(ticks){
+ const pool=marketPool();
+ for(let tick=0;tick<ticks;tick++){
+  S.listings.filter(x=>x.owner==="marketUser").forEach(l=>{
+   l.age=(l.age||0)+1;
+   if(l.age>180&&Math.random()<.08){
+    S.listings=S.listings.filter(x=>x.id!==l.id);const u=byUser(l.marketUserId);
+    if(u){const st=u.inventory.find(x=>x.item===l.item);if(st)st.qty+=l.qty;else u.inventory.push({item:l.item,qty:l.qty})}
+    note((u?.name||"User")+" withdrew an old listing","system");
+   }else if(Math.random()<.035)l.price=Math.max(.01,Math.round(l.price*(.96+Math.random()*.08)*100)/100);
+  });
+  S.marketUsers.forEach(u=>{
+   if(S.listings.filter(x=>x.owner==="marketUser"&&x.marketUserId===u.id).length<5&&u.inventory.some(x=>x.qty>0)&&Math.random()<.82)makeListing(u);
+   if(S.userBids.filter(x=>x.userId===u.id).length<3&&freeCash(u)>100&&Math.random()<.78)makeBid(u);
+  });
+  matchUserOrders();
+  S.marketUsers.forEach(u=>{
+   if(u.inventory.reduce((n,x)=>n+x.qty,0)<8&&Math.random()<.45){
+    for(let n=0;n<rnd(2,5);n++){const it=pick(pool),st=u.inventory.find(x=>x.item===it.id);if(st)st.qty++;else u.inventory.push({item:it.id,qty:1})}
+   }
+  });
+ }
+}
+function activityUi(){
+ const box=$("marketActivity");if(!box)return;
+ const rows=(S.marketActivity||[]).slice(0,4);
+ box.innerHTML='<div class="activity-head"><b>MARKET ACTIVITY</b><span>SIMULATED USER FEED</span></div>'+(rows.map(x=>'<div class="activity-row"><span class="activity-dot '+(x.kind==="player"?"player":"")+'"></span><span>'+x.message+'</span><time>'+Math.max(0,Math.floor((Date.now()-x.at)/60000))+'m</time></div>').join("")||'<div class="activity-row muted">Waiting for market activity…</div>');
+}
+function catalogSearch(){
+ const box=$("eftCatalogResults"),q=($("search")?.value||"").trim().toLowerCase();if(!box)return;
+ if(!ready||q.length<2){box.hidden=true;box.innerHTML="";return}
+ const found=S.items.filter(x=>!x.legacy&&(x.name.toLowerCase().includes(q)||x.shortName.toLowerCase().includes(q)||x.cat.toLowerCase().includes(q))).slice(0,12);
+ box.hidden=!found.length;
+ box.innerHTML=found.map(it=>'<button class="catalog-hit" data-item="'+it.id+'"><span class="catalog-thumb">'+(it.iconUrl?'<img loading="lazy" src="'+it.iconUrl+'" alt="">':it.icon)+'</span><span><b>'+it.name+'</b><small>'+it.cat+' · '+(it.marketable?"Flea eligible":"Flea restricted")+'</small></span><strong>'+fmt(it.price)+'</strong></button>').join("");
+ box.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{S.selectedItemId=b.dataset.item;S.selected=null;detailForItem(byItem(S.selectedItemId));box.hidden=true});
+}
+function detailForItem(it){
+ if(!it)return;
+ const asks=S.listings.filter(x=>x.item===it.id).sort((a,b)=>a.price-b.price);
+ const bids=[...S.userBids.filter(x=>x.item===it.id).map(x=>({...x,owner:byUser(x.userId)?.name||"Simulated user"})),...S.npcBids.filter(x=>x.item===it.id).map(x=>({...x,owner:traderName(x.traderId)})),...S.orders.filter(x=>x.item===it.id).map(x=>({...x,owner:"You"}))].sort((a,b)=>b.price-a.price);
+ const image=it.iconUrl?'<img src="'+it.iconUrl+'" alt="" style="max-width:100%;max-height:100%;object-fit:contain">':it.icon;
+ detail.innerHTML='<div class="detailbody"><div class="heroico">'+image+'</div><div class="eyebrow">'+it.cat.toUpperCase()+' · ESCAPE FROM TARKOV</div><h2>'+it.name+'</h2><div class="sub">'+it.shortName+' · '+it.eftTypes.join(", ")+'</div><div class="eyebrow" style="margin-top:17px">REFERENCE PRICE</div><div class="bigprice">'+fmt(it.price)+'</div><div class="grid2"><div><span>Dimensions</span><b>'+it.width+' × '+it.height+'</b></div><div><span>Weight</span><b>'+(it.weight?it.weight+" kg":"N/A")+'</b></div><div><span>Market status</span><b>'+(it.marketable?"Flea eligible":"Flea restricted")+'</b></div><div><span>Current asks</span><b>'+asks.length+'</b></div></div><div class="chart-label"><span>PRICE HISTORY</span><span>'+(S.priceHistory[it.id]||[]).length+' RECORDS</span></div>'+priceChart(S.priceHistory[it.id]||[],it.price)+'<div class="actions"><button class="btn primary" disabled>No selected offer</button><button class="btn" id="catalogBid" '+(it.marketable?"":"disabled")+'>Place bid</button></div><button class="watch '+(S.watchlist.includes(it.id)?"on":"")+'" id="catalogWatch">'+(S.watchlist.includes(it.id)?"★ Watching":"☆ Add to watchlist")+'</button>'+(it.wikiUrl?'<a class="eft-wiki" href="'+it.wikiUrl+'" target="_blank" rel="noopener">Open Tarkov wiki entry ↗</a>':"")+'<div class="eyebrow" style="margin:18px 0 7px">CURRENT SELL LISTINGS</div>'+(asks.slice(0,6).map(a=>'<div class="row"><span>'+fmt(a.price)+'</span><span>'+a.qty+' pcs</span><span class="sub">'+(a.owner==="marketUser"?(byUser(a.marketUserId)?.name||"Simulated user"):a.owner==="npc"?traderName(a.traderId):"Player")+'</span></div>').join("")||'<div class="sub">No current sell listings. Simulated users may list this item during later market cycles.</div>')+'<div class="eyebrow" style="margin:18px 0 7px">BUY ORDERS</div>'+(bids.slice(0,6).map(b=>'<div class="row"><span class="down">'+fmt(b.price)+'</span><span>'+b.qty+' wanted</span><span class="sub">'+b.owner+'</span></div>').join("")||'<div class="sub">No active buy orders.</div>')+'<div class="note">Tarkov.dev item data. Market prices and all other participants are simulated locally.</div></div>';
+ $("catalogBid").onclick=()=>placeBid(it.id);
+ $("catalogWatch").onclick=()=>{S.watchlist=S.watchlist.includes(it.id)?S.watchlist.filter(x=>x!==it.id):S.watchlist.concat(it.id);save();detailForItem(it)};
+}
+function customBuy(id){
+ const selected=S.listings.find(x=>x.id===id);if(!selected)return;
+ const item=selected.item,it=byItem(item);if(!it)return;
+ const available=()=>S.listings.filter(x=>x.item===item).reduce((n,x)=>n+x.qty,0);
+ modal("Buy from market",it.name+" · cheapest simulated user and trader asks are filled first",'<div class="field"><label>Quantity (available '+available()+')</label><input id="qty" type="number" min="1" max="'+available()+'" value="1"></div><div class="field"><label>Estimated total</label><input id="total" disabled value="'+fmt(selected.price)+'"></div><div class="note">Simulated sellers receive the sale proceeds.</div>',()=>{
+  let n=Math.floor(+$("qty").value),max=available();if(n<1||n>max){notify("Check quantity and available stock");return false}
+  let left=n,cost=0;const plan=S.listings.filter(x=>x.item===item).sort((a,b)=>a.price-b.price);
+  for(const l of plan){if(!left)break;const take=Math.min(left,l.qty);cost+=take*l.price;left-=take}
+  if(cost>S.balance){notify("Insufficient balance");return false}
+  left=n;
+  for(const l of plan){
+   if(!left)break;const take=Math.min(left,l.qty),revenue=take*l.price;left-=take;l.qty-=take;
+   if(l.owner==="marketUser"){const seller=byUser(l.marketUserId);if(seller){seller.wallet+=revenue;seller.trades++;note(seller.name+" sold "+take+" × "+it.shortName+" to you","player")}}
+   else if(l.owner==="npc"&&l.traderId&&S.traderAccounts?.[l.traderId]){const a=S.traderAccounts[l.traderId];a.cash=Math.min(a.max||Infinity,(a.cash||0)+revenue)}
+   if(!l.qty)S.listings=S.listings.filter(x=>x.id!==l.id);
+  }
+  S.balance-=cost;addStock(item,n);S.history.unshift({kind:"Market purchase",name:it.name,qty:n,total:cost,when:new Date().toLocaleString()});S.rep=Math.min(5,(S.rep||0)+.01);S.selected=null;S.selectedItemId=null;save();notify("Bought "+n+" × "+it.name+" for "+fmt(cost));
+ });
+ setTimeout(()=>{const update=()=>{let left=Math.max(0,Math.floor(+$("qty").value)||0),cost=0;S.listings.filter(x=>x.item===item).sort((a,b)=>a.price-b.price).forEach(l=>{const take=Math.min(left,l.qty);cost+=take*l.price;left-=take});$("total").value=fmt(cost);$("qty").max=available()};$("qty").oninput=update;update()},0);
+}
+function customSell(){
+ const stock=S.inventory.filter(x=>x.qty>0&&byItem(x.item));if(!stock.length){notify("Storage is empty");return}
+ modal("Create sell offer","Simulated user and trader bids can fill immediately. Remaining listings incur a 2% fee (minimum €0.10).",'<div class="field"><label>Item</label><select id="sellid">'+stock.map(x=>'<option value="'+x.item+'">'+byItem(x.item).name+' ('+x.qty+')</option>').join("")+'</select></div><div class="field"><label>Price per unit</label><input id="sellprice" type="number" min="0.01" step="0.01" value="'+byItem(stock[0].item).price+'"></div><div class="field"><label>Quantity</label><input id="sellqty" type="number" min="1" value="1"></div><div class="note">Highest eligible bids are filled first.</div>',()=>{
+  const r=S.inventory.find(x=>x.item===$("sellid").value),p=Math.round(+$("sellprice").value*100)/100,n=Math.floor(+$("sellqty").value);
+  if(!r||p<.01||n<1||n>r.qty){notify("Check price and stock");return false}
+  const bids=[...S.npcBids.filter(x=>x.item===r.item&&x.qty>0&&x.price>=p).map(x=>({...x,kind:"trader"})),...S.userBids.filter(x=>x.item===r.item&&x.qty>0&&x.price>=p).map(x=>({...x,kind:"user"}))].sort((a,b)=>b.price-a.price);
+  let left=n,filled=0,earned=0,plan=[];
+  bids.forEach(b=>{if(!left)return;const take=Math.min(left,b.qty);left-=take;filled+=take;earned+=take*b.price;plan.push({bid:b,qty:take})});
+  const fee=left?Math.max(.10,Math.round(p*left*.02*100)/100):0;if(fee>S.balance){notify("Insufficient balance for listing fee");return false}
+  plan.forEach(x=>{
+   if(x.bid.kind==="trader"){const real=S.npcBids.find(b=>b.id===x.bid.id);if(real)real.qty-=x.qty;if(real?.traderId&&S.traderAccounts?.[real.traderId])S.traderAccounts[real.traderId].cash=Math.max(0,S.traderAccounts[real.traderId].cash-x.qty*real.price)}
+   else{const real=S.userBids.find(b=>b.id===x.bid.id),buyer=real&&byUser(real.userId);if(real)real.qty-=x.qty;if(buyer){buyer.wallet-=x.qty*x.bid.price;buyer.trades++;note(buyer.name+" bought "+x.qty+" × "+byItem(r.item).shortName+" from you","player")}}
+  });
+  S.userBids=S.userBids.filter(x=>x.qty>0);S.npcBids=S.npcBids.filter(x=>x.qty>0);r.qty-=n;S.inventory=S.inventory.filter(x=>x.qty>0);
+  if(filled){S.balance+=earned;S.history.unshift({kind:"Sold to market bids",name:byItem(r.item).name,qty:filled,total:earned,when:new Date().toLocaleString()})}
+  if(left){S.balance-=fee;S.offers.push({id:"s"+Date.now(),item:r.item,price:p,qty:left,owner:"player",fee});S.history.unshift({kind:"Listing fee",name:byItem(r.item).name,qty:left,total:fee,when:new Date().toLocaleString()})}
+  save();notify(filled?"Sold "+filled+" immediately for "+fmt(earned):"Sell offer listed");
+ });
+}
+function refresh(){
+ const n=$("activeUserCount");if(n)n.textContent=S.marketUsers.length;
+ const l=$("listingCount");if(l)l.textContent=marketAsks().length.toLocaleString();
+ const feed=$("marketActivity");if(feed)activityUi();
+}
+function showStatus(){
+ const total=S.items.filter(x=>!x.legacy).length,eligible=marketPool().length;
+ status("TARKOV DATABASE · "+total.toLocaleString()+" ITEMS · "+eligible.toLocaleString()+" FLEA-ELIGIBLE · DATA BY TARKOV.DEV");
+}
+function wrappedRenderMarket(){
+ if(!ready){baseRenderMarket();$("list").innerHTML='<div class="empty">Tarkov item database is loading. Placeholder goods are hidden.</div>';return}
+ if(S.selected&&S.selectedItemId)S.selectedItemId=null;
+ baseRenderMarket();
+ document.querySelectorAll(".listing").forEach(row=>{
+  const l=S.listings.find(x=>x.id===row.dataset.id)||S.offers.find(x=>x.id===row.dataset.id),it=l&&byItem(l.item);if(!it)return;
+  const icon=row.querySelector(".ico");if(icon&&it.iconUrl)icon.innerHTML='<img loading="lazy" src="'+it.iconUrl+'" alt="" style="width:100%;height:100%;object-fit:contain">';
+  if(l.owner==="marketUser"){const name=row.querySelector(".sellername"),sub=row.querySelector(".seller .sub");if(name)name.textContent=byUser(l.marketUserId)?.name||"Simulated user";if(sub)sub.textContent="Simulated user listing"}
+ });
+ catalogSearch();activityUi();refresh();
+}
+function wrappedRenderDetail(){
+ if(S.selectedItemId&&ready){detailForItem(byItem(S.selectedItemId));return}
+ baseRenderDetail();
+ if(!ready)return;
+ const l=S.listings.find(x=>x.id===S.selected),it=l&&byItem(l.item);if(!it)return;
+ if(it.iconUrl){const hero=detail.querySelector(".heroico");if(hero)hero.innerHTML='<img src="'+it.iconUrl+'" alt="" style="max-width:100%;max-height:100%;object-fit:contain">'}
+ const body=detail.querySelector(".detailbody");
+ if(body&&!body.querySelector(".user-bid-depth")){
+  const bids=S.userBids.filter(x=>x.item===it.id).sort((a,b)=>b.price-a.price),section=document.createElement("div");section.className="user-bid-depth";
+  section.innerHTML='<div class="eyebrow" style="margin:15px 0 7px">SIMULATED USER BUY ORDERS</div>'+(bids.slice(0,5).map(b=>'<div class="row" style="padding:7px 0;font-size:11px"><span class="down">'+fmt(b.price)+'</span><span>'+b.qty+' wanted</span><span class="sub">'+(byUser(b.userId)?.name||"Simulated user")+'</span></div>').join("")||'<div class="sub">No simulated user bids for this item.</div>');
+  body.appendChild(section);
+ }
+}
+renderMarket=wrappedRenderMarket;renderDetail=wrappedRenderDetail;buyListing=customBuy;sellItem=customSell;
+pulseMarket=function(){
+ if(!ready){basePulse();return}
+ const beforeTime=S.lastPulse||Date.now(),ticks=Math.min(120,Math.floor((Date.now()-beforeTime)/60000));
+ const before=new Map(S.listings.filter(x=>x.owner==="marketUser").map(x=>[x.id,{qty:x.qty,price:x.price,userId:x.marketUserId,item:x.item}]));
+ basePulse();
+ before.forEach((old,id)=>{
+  const current=S.listings.find(x=>x.id===id),sold=old.qty-(current?current.qty:0);
+  if(sold>0){const seller=byUser(old.userId);if(seller){seller.wallet+=sold*old.price;seller.trades++;note(seller.name+" sold "+sold+" × "+(byItem(old.item)?.shortName||"item"))}}
+ });
+ if(ticks>0){agentPulse(ticks);matchUserOrders();localStorage.setItem("flea-save",JSON.stringify(S))}
+};
+function bind(){
+ $("search")?.addEventListener("input",()=>{if(ready)catalogSearch()});
+ $("category")?.addEventListener("change",()=>{if(ready)renderMarket()});
+ $("sell")?.addEventListener("click",()=>{if(ready)customSell()});
+}
+function apply(items,cached){
+ const valid=items.map(x=>x.eftId?x:normalize(x)).filter(x=>x.id&&x.name);
+ if(valid.length<1000)throw Error("Incomplete item catalogue");
+ S.items=preserveLegacy(valid);
+ S.priceHistory=Object.fromEntries(Object.entries(S.priceHistory||{}).filter(([id])=>S.items.some(x=>x.id===id)));
+ if(!Array.isArray(S.marketUsers)||!S.marketUsers.length||!S.listings.some(x=>x.owner==="marketUser"))seedMarket();
+ else{
+  S.userBids=Array.isArray(S.userBids)?S.userBids:[];
+  S.marketActivity=Array.isArray(S.marketActivity)?S.marketActivity:[];
+  S.marketUsers.forEach(u=>{if(!Array.isArray(u.inventory))u.inventory=[];const live=S.listings.filter(x=>x.owner==="marketUser"&&x.marketUserId===u.id).length;for(let i=live;i<4;i++)makeListing(u);const bids=S.userBids.filter(x=>x.userId===u.id).length;for(let i=bids;i<3;i++)makeBid(u)});
+ }
+ S.eftCatalogVersion=1;ready=true;window.__eftDatabaseReady=true;
+ const cats=[...new Set(valid.map(x=>x.cat))].sort(),cat=$("category"),current=cat.value;
+ cat.innerHTML='<option>All categories</option>'+cats.map(x=>'<option>'+x.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+'</option>').join("");
+ if(cats.includes(current))cat.value=current;
+ S.selected=null;S.selectedItemId=null;
+ showStatus();localStorage.setItem("flea-save",JSON.stringify(S));render();
+}
+async function boot(){
+ ui();bind();status("CONNECTING TO TARKOV.DEV · LOADING LIVE ITEM DATABASE");
+ let cached=null;try{cached=JSON.parse(localStorage.getItem("flea-eft-catalog-v1")||"null")}catch{}
+ if(Array.isArray(cached)&&cached.length>1000){apply(cached,true);status("CACHED TARKOV DATABASE · CHECKING FOR UPDATES")}
+ try{const items=await fetchItems();try{localStorage.setItem("flea-eft-catalog-v1",JSON.stringify(items))}catch{}apply(items,false)}
+ catch(e){
+  if(!ready){window.__eftDatabaseReady=false;status("TARKOV DATABASE UNAVAILABLE · "+e.message+" · MARKET PAUSED, NO PLACEHOLDER GOODS",true);$("list").innerHTML='<div class="empty">The Tarkov item database could not be reached. The market is paused rather than displaying invented items.</div>';$("listingCount").textContent="—"}
+  else status("CACHED TARKOV DATABASE · LIVE UPDATE FAILED · "+e.message,true);
+ }
+}
+ui();
+const css=document.createElement("style");css.textContent=
+".stats{grid-template-columns:repeat(4,minmax(0,1fr))}"+
+".eft-status{padding:8px 11px;margin:0 0 10px;background:#282c24;border:1px solid #505342;color:#c2b58d;font-size:10px;letter-spacing:1px}.eft-status.error{border-color:#8b5147;color:#d69b8e}"+
+".catalog-results{background:#1b201c;border:1px solid #5a5d4b;margin:-5px 0 12px;max-height:340px;overflow:auto;position:relative;z-index:3}.catalog-hit{width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 10px;text-align:left;background:transparent;color:var(--text);border:0;border-bottom:1px solid #373b31}.catalog-hit:hover{background:#30352b}.catalog-hit b{display:block;font-size:11px}.catalog-hit small{display:block;color:var(--muted);font-size:9px}.catalog-hit strong{font-size:11px;color:#d5c28e}.catalog-thumb{height:34px;width:34px;display:grid;place-items:center;background:#33372e}.catalog-thumb img{width:100%;height:100%;object-fit:contain}"+
+".market-activity{border:1px solid #45483d;background:#20241f;margin:0 0 11px;padding:7px 10px}.activity-head{display:flex;justify-content:space-between;color:#b8ad89;font-size:9px;letter-spacing:1.2px;margin-bottom:4px}.activity-head span,.activity-row time{color:#85887b;font-size:9px}.activity-row{display:flex;align-items:center;gap:8px;padding:3px 0;color:#c0c1b6;font-size:10px;border-top:1px solid #34382f}.activity-row.muted{color:#888b7f}.activity-row time{margin-left:auto;white-space:nowrap}.activity-dot{width:5px;height:5px;flex:none;border-radius:50%;background:#a69a6c}.activity-dot.player{background:#9aaa80}.ico img,.heroico img{max-width:100%;max-height:100%;object-fit:contain}.eft-wiki{display:inline-block;margin-top:10px;color:#c4b17e;font-size:10px;text-decoration:none}.eft-wiki:hover{text-decoration:underline}"+
+"@media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.eft-status{font-size:9px;line-height:1.5}.activity-row{font-size:9px}}";
+document.head.appendChild(css);
+render=function(){baseRender();if(ready){showStatus();catalogSearch();activityUi();refresh()}else{status(lastStatus||"CONNECTING TO TARKOV.DEV · LOADING LIVE ITEM DATABASE");$("list").innerHTML='<div class="empty">Loading the actual Escape from Tarkov item database. Placeholder catalogue hidden.</div>';$("results").textContent="WAITING FOR GAME DATA";$("listingCount").textContent="—";if($("activeUserCount"))$("activeUserCount").textContent="—"}};
+render();boot();
+})();
+</script>
 </body></html>
