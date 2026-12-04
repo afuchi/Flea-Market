@@ -581,6 +581,9 @@ function bind(){
 function persistGame(){
  const refs=new Set([...(S.inventory||[]).map(x=>x.item),...(S.orders||[]).map(x=>x.item),...(S.offers||[]).map(x=>x.item),...(S.watchlist||[]),...Object.keys(S.priceAlerts||{}),...(S.listings||[]).map(x=>x.item),...(S.npcBids||[]).map(x=>x.item),...(S.userBids||[]).map(x=>x.item)]);
  const selected=(S.listings||[]).find(x=>x.id===S.selected);if(selected)refs.add(selected.item);
+ const important=new Set([...(S.offers||[]),...(S.orders||[]),...(S.inventory||[]),...(S.npcBids||[]),...(S.userBids||[])].map(x=>x.item).concat(S.watchlist||[]));
+ Object.entries(S.priceHistory||{}).sort((a,b)=>((b[1][b[1].length-1]?.t||0)-(a[1][a[1].length-1]?.t||0))).slice(0,350).forEach(([id])=>important.add(id));
+ Object.keys(S.priceHistory||{}).forEach(id=>{if(!important.has(id))delete S.priceHistory[id]});
  const saved={...S,items:S.items.filter(x=>x.legacy||refs.has(x.id))};
  localStorage.setItem("flea-save",JSON.stringify(saved));
 }
