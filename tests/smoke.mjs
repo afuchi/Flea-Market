@@ -50,6 +50,13 @@ try {
 
   await page.locator(".listing").first().click();
   await page.locator("#bid").click();
+  await page.locator("#bidprice").fill("999999");
+  await page.locator("#bidqty").fill("2");
+  await page.locator("#confirm").click();
+  assert.equal(await page.locator("#modalbg").evaluate(el => el.classList.contains("open")), true, "invalid bid should keep its form open");
+  await page.locator("#cancel").click();
+  assert.equal(await page.locator("#modalbg").evaluate(el => el.classList.contains("open")), false, "cancel should close modal and clear pending transaction");
+  await page.locator("#bid").click();
   await page.locator("#bidprice").fill("0.01");
   await page.locator("#bidqty").fill("2");
   await page.locator("#confirm").click();
