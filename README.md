@@ -4,14 +4,14 @@ A standalone browser-based flea-market simulation inspired by Escape from Tarkov
 
 ## Game item database
 
-- Uses a checked-in English Escape from Tarkov item database generated from the community-maintained [Tarkov.dev API](https://tarkov.dev/api). A GitHub Actions job refreshes it daily and when the fetch script changes.
+- Uses a checked-in English Escape from Tarkov item database from the community-maintained Tarkov.dev dataset, retrieved through the Tarkov-Stammtisch REST mirror. A GitHub Actions job refreshes the database daily and when the fetch script changes.
 - Includes the source item IDs, names, categories, item types, dimensions, weights, item icons and wiki links where provided.
 - Includes flea-restricted items in the searchable catalogue and marks whether an item is flea eligible.
 - Search covers the full imported item catalogue, not only items with active listings.
-- Uses the source average flea price, last low price or base price as the reference value. Source rouble values are divided by 100 for the prototype's euro display scale. This is a game-economy conversion, not a live currency exchange rate.
+- Uses the current flea average (or lowest flea listing) where available, falling back to the in-game base price. Source rouble values are divided by 100 for the prototype's euro display scale. This is a game-economy conversion, not a live currency exchange rate.
 - The browser caches the imported catalogue separately. If the checked-in database and browser cache are unavailable, the market pauses and clearly reports the error rather than presenting placeholder goods as Tarkov items.
 
-Tarkov.dev is a community data source, not an official Battlestate Games service. Escape from Tarkov names and game assets are the property of Battlestate Games and their respective rights holders.
+Tarkov.dev and Tarkov-Stammtisch are community data sources, not official Battlestate Games services. Escape from Tarkov names and game assets are the property of Battlestate Games and their respective rights holders.
 
 ## Simulated flea users
 
