@@ -563,7 +563,7 @@ function wrappedRenderDetail(){
 }
 renderMarket=wrappedRenderMarket;renderDetail=wrappedRenderDetail;buyListing=customBuy;sellItem=customSell;$("sell").onclick=customSell;
 pulseMarket=function(){
- if(!ready){basePulse();return}
+ if(!ready)return;
  const beforeTime=S.lastPulse||Date.now(),ticks=Math.min(120,Math.floor((Date.now()-beforeTime)/60000));
  const before=new Map(S.listings.filter(x=>x.owner==="marketUser").map(x=>[x.id,{qty:x.qty,price:x.price,userId:x.marketUserId,item:x.item}]));
  basePulse();
