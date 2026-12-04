@@ -5,7 +5,8 @@ A standalone browser-based flea-market simulation inspired by Escape from Tarkov
 ## Game item database
 
 - Uses a checked-in English Escape from Tarkov item database from the community-maintained Tarkov.dev dataset, retrieved through the Tarkov-Stammtisch REST mirror. A GitHub Actions job refreshes the database daily and when the fetch script changes.
-- Includes the source item IDs, names, categories, item types, dimensions, weights, item icons and wiki links where provided.
+- Current snapshot (4 December 2026): 5,498 items across 114 categories, 4,107 marked flea-eligible, and 4,050 current flea-price records.
+- Includes source item IDs, names, categories, item types, dimensions, weights, item icons and wiki links.
 - Includes flea-restricted items in the searchable catalogue and marks whether an item is flea eligible.
 - Search covers the full imported item catalogue, not only items with active listings.
 - Uses the current flea average (or lowest flea listing) where available, falling back to the in-game base price. Source rouble values are divided by 100 for the prototype's euro display scale. This is a game-economy conversion, not a live currency exchange rate.
@@ -19,7 +20,7 @@ Tarkov.dev and Tarkov-Stammtisch are community data sources, not official Battle
 - Users create sell listings and reserved buy orders.
 - Users buy from and sell to one another, including partial fills.
 - Users can buy the player's sell offers.
-- The player can buy simulated user listings and receive the seller receives the proceeds in that user's wallet.
+- The player can buy simulated user listings; the seller receives the proceeds in their wallet.
 - Resting player buy orders can fill against simulated user listings.
 - User listings age, reprice and can be withdrawn by their owners.
 - A market activity feed records simulated transactions.
@@ -51,7 +52,7 @@ A Chromium end-to-end smoke suite runs on pushes to `main`. It verifies the live
 
 ## Current limitations
 
-This is a single-player local simulation. There is no backend, shared order book, login system, multiplayer or connection to the live Escape from Tarkov flea market. Prices and simulated-user activity are generated locally.
+This is a single-player local simulation. There is no backend, shared order book, login system, multiplayer or connection to the live Escape from Tarkov flea market. Imported reference prices are snapshots from the community data feed; individual listings, bids, trades and simulated-user activity are generated locally.
 
 ## GitHub Pages
 
