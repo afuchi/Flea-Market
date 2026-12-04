@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const html = await readFile(join(root, "index.html"));
@@ -19,7 +19,9 @@ const server = createServer((req, res) => {
 });
 await new Promise(resolve => server.listen(4173, "127.0.0.1", resolve));
 
-const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+const browserName = process.env.BROWSER || "chromium";
+const engine = browserName === "webkit" ? webkit : chromium;
+const browser = await engine.launch({ headless: true, ...(browserName === "chromium" ? { args: ["--no-sandbox"] } : {}) });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 const errors = [];
 page.on("pageerror", error => errors.push(error.message));
