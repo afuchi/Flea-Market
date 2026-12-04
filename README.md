@@ -10,7 +10,8 @@ Open `index.html` in a modern browser. Game state is saved in browser local stor
 
 - Browse simulated trader listings
 - Search, category filtering, and sorting
-- Inspect listings and buy items
+- Inspect item details, market depth, visible sell-side asks, and your own open bids
+- Buy items from individual listings
 - Store purchased inventory
 - Create and withdraw sell offers
 - Place purchase orders with reserved funds
@@ -27,7 +28,7 @@ The repository is structured as a static site. Enable GitHub Pages in **Settings
 ## Next development priorities
 
 1. Improve the item catalogue and Tarkov-like item presentation.
-2. Build a real order book with price/quantity matching.
+2. Add price/quantity matching so bids and asks can execute against each other.
 3. Add transaction fees, item condition, and historical price data.
 4. Implement a deterministic NPC economy and market events.
 5. Introduce a backend only when the local economic loop is proven fun.
