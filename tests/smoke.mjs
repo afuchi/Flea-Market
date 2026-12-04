@@ -83,11 +83,13 @@ try {
   });
   assert.ok(inventoryItem, "purchase should add a flea-eligible item to storage");
   const buyer = await page.evaluate(() => S.marketUsers[0].id);
-  await page.evaluate(({ item, buyer }) => {
+  const buyerInventoryBefore = await page.evaluate(({ item, buyer }) => {
     const it = S.items.find(x => x.id === item);
     const u = S.marketUsers.find(x => x.id === buyer);
     u.wallet = Math.max(u.wallet, it.price * 5 + 100);
+    const before = u.inventory.find(x => x.item === item)?.qty || 0;
     S.userBids.push({ id: "smoke-user-bid", item, price: Math.round(it.price * 2 * 100) / 100, qty: 1, userId: buyer });
+    return before;
   }, { item: inventoryItem.item, buyer });
 
   await page.locator("#sell").click();
@@ -105,7 +107,7 @@ try {
   assert.equal(saleResult.bidRemaining, false, "simulated user bid should be filled by player sale");
   assert.ok(saleResult.inventory < inventoryItem.qty, "player inventory should decrease after selling");
   assert.ok(await page.evaluate(() => S.balance) > balanceBeforeSale, "player should receive sale proceeds");
-  assert.ok(saleResult.buyerInventory > 0, "simulated buyer should receive the purchased item");
+  assert.ok(saleResult.buyerInventory > buyerInventoryBefore, "simulated buyer should receive the purchased item");
 
   const botOfferFill = await page.evaluate(() => {
     const item = S.items.find(x => x.marketable && !x.legacy && !S.listings.some(l => l.item === x.id) && !S.npcBids.some(b => b.item === x.id) && !S.userBids.some(b => b.item === x.id));
