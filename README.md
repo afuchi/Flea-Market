@@ -17,6 +17,9 @@ Open `index.html` in a modern browser. Game state is saved in browser local stor
 - Place purchase orders with reserved funds, instant fills, and resting unfilled bids
 - Match bids against the cheapest available trader asks, including partial fills and price improvement
 - List player sell offers in the market, with immediate fills against simulated trader bids
+- Charge a 2% listing fee (minimum ₽10) on offers that remain listed
+- Simulate market activity every minute with NPC restocking, bid replenishment, and small price movements
+- Apply elapsed market cycles on return, capped at 120 minutes
 - View trader buy quotes and your own bids in the item order book
 - Balance, trader reputation, and trade history
 
@@ -30,8 +33,8 @@ The repository is structured as a static site. Enable GitHub Pages in **Settings
 
 ## Next development priorities
 
-1. Improve the item catalogue and Tarkov-like item presentation.
-2. Add price/quantity matching so bids and asks can execute against each other.
-3. Add transaction fees, item condition, and historical price data.
-4. Implement a deterministic NPC economy and market events.
+1. Expand the item catalogue and improve item-specific presentation.
+2. Add deeper price history, charts, and market statistics.
+3. Improve NPC trader behaviour and supply/demand response.
+4. Add progression and unlocks only if they strengthen the trading loop.
 5. Introduce a backend only when the local economic loop is proven fun.
