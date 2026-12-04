@@ -26,6 +26,7 @@ Open `index.html` in a modern browser. Game state is saved in browser local stor
 - Adjust trader asking and buying prices according to relationship standing
 - Display each trader’s current funds, relationship level, active quotes, and stock in the Traders directory
 - Include a dedicated six-item mobile navigation bar
+- Dense, in-game-inspired trading terminal presentation with olive-charcoal panels, squared controls, compact listing rows, seller column, and item inspection pane
 - Search, category filtering, and sorting
 - Inspect item details, market depth, visible sell-side asks, your own open bids, and three simulated trader buy-quote levels per item
 - Sell inventory into the best eligible trader quote, consuming quote depth from the highest bid downward
