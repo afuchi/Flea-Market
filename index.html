@@ -584,7 +584,7 @@ function apply(items,cached){
  // The full 5k+ item catalogue is cached separately; keep only referenced legacy entries in the game save.
  Object.defineProperty(S.items,"toJSON",{configurable:true,enumerable:false,value:function(){const refs=new Set([...(S.inventory||[]).map(x=>x.item),...(S.orders||[]).map(x=>x.item),...(S.offers||[]).map(x=>x.item),...(S.watchlist||[]),...Object.keys(S.priceAlerts||{}),...(S.listings||[]).map(x=>x.item),...(S.npcBids||[]).map(x=>x.item),...(S.userBids||[]).map(x=>x.item)]);const selected=(S.listings||[]).find(x=>x.id===S.selected);if(selected)refs.add(selected.item);return Array.prototype.filter.call(this,x=>x.legacy||refs.has(x.id))}});
  S.listings.filter(x=>x.owner==="marketUser").forEach(x=>{delete x.traderId});
- S.priceHistory=Object.fromEntries(Object.entries(S.priceHistory||{}).filter(([id])=>S.items.some(x=>x.id===id)));
+ const trackedIds=new Set([...(S.listings||[]),...(S.offers||[]),...(S.orders||[]),...(S.inventory||[]),...(S.npcBids||[]),...(S.userBids||[])].map(x=>x.item).concat(S.watchlist||[],Object.keys(S.priceAlerts||{})));S.priceHistory=Object.fromEntries(Object.entries(S.priceHistory||{}).filter(([id])=>trackedIds.has(id)));
  if(!Array.isArray(S.marketUsers)||!S.marketUsers.length||!S.listings.some(x=>x.owner==="marketUser"))seedMarket();
  else{
   S.userBids=Array.isArray(S.userBids)?S.userBids:[];
@@ -599,13 +599,12 @@ function apply(items,cached){
  showStatus();localStorage.setItem("flea-save",JSON.stringify(S));render();
 }
 async function boot(){
- ui();bind();status("CONNECTING TO TARKOV.DEV · LOADING LIVE ITEM DATABASE");
- let cached=null;try{cached=JSON.parse(localStorage.getItem("flea-eft-catalog-v1")||"null")}catch{}
- if(Array.isArray(cached)&&cached.length>1000){apply(cached,true);status("CACHED TARKOV DATABASE · CHECKING FOR UPDATES")}
- try{const items=await fetchItems();try{localStorage.setItem("flea-eft-catalog-v1",JSON.stringify(items))}catch{}apply(items,false)}
+ ui();bind();status("LOADING CHECKED-IN TARKOV ITEM DATABASE");
+ try{localStorage.removeItem("flea-eft-catalog-v1")}catch{}
+ try{const items=await fetchItems();apply(items,false)}
  catch(e){
   if(!ready){window.__eftDatabaseReady=false;status("TARKOV DATABASE UNAVAILABLE · "+e.message+" · MARKET PAUSED, NO PLACEHOLDER GOODS",true);$("list").innerHTML='<div class="empty">The Tarkov item database could not be reached. The market is paused rather than displaying invented items.</div>';$("listingCount").textContent="—"}
-  else status("CACHED TARKOV DATABASE · LIVE UPDATE FAILED · "+e.message,true);
+  else status("TARKOV DATABASE LOAD FAILED · "+e.message,true);
  }
 }
 ui();
