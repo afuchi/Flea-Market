@@ -107,7 +107,7 @@ function rep(id){return S.traderStanding[id]||0}
 function changeRep(id,n){S.traderStanding[id]=Math.max(0,Math.min(100,rep(id)+n))}
 function credit(id,n){if(id&&S.traderAccounts[id])S.traderAccounts[id].cash=Math.min(S.traderAccounts[id].max,S.traderAccounts[id].cash+n)}
 function debit(id,n){if(!id||!S.traderAccounts[id]||cash(id)+.0001<n)return false;S.traderAccounts[id].cash=Math.max(0,cash(id)-n);return true}
-function clampQuotes(){S.npcBids.forEach(b=>{if(!b.traderId)b.traderId=traderForCategory(byId(b.item)?.cat||"Materials",b.tier||1).id;b.qty=Math.max(0,Math.min(b.qty,Math.floor(cash(b.traderId)/Math.max(.01,b.price))))})}
+function clampQuotes(){let remaining={};traders.forEach(t=>remaining[t.id]=cash(t.id));S.npcBids.forEach(b=>{if(!b.traderId)b.traderId=traderForCategory(byId(b.item)?.cat||"Materials",b.tier||1).id});S.npcBids.slice().sort((a,b)=>b.price-a.price).forEach(b=>{let available=Math.floor((remaining[b.traderId]||0)/Math.max(.01,b.price));b.qty=Math.max(0,Math.min(b.qty,available));remaining[b.traderId]=Math.max(0,(remaining[b.traderId]||0)-b.qty*b.price)})}
 S.listings.forEach(l=>{if(!l.traderId)l.traderId=traderForCategory(byId(l.item)?.cat||"Materials",l.qty).id});
 clampQuotes();
 let pending=null;
@@ -175,7 +175,6 @@ render=function(){baseRender();let directory=document.getElementById("traderDire
  let stock=S.listings.filter(l=>l.traderId===t.id).reduce((n,l)=>n+l.qty,0),quotes=S.npcBids.filter(b=>b.traderId===t.id&&b.qty>0).length,r=rep(t.id),a=S.traderAccounts[t.id];
  return '<div class="row"><div><b>'+t.name+'</b><div class="sub">'+t.role+' · '+t.style+'</div><div class="sub">'+t.description+'</div><div class="sub">Specialties: '+t.focus.join(", ")+'</div><div class="sub">Relationship: '+r.toFixed(1)+' / 100 · Funds: '+money(a.cash)+'</div><div class="repbar"><i style="display:block;height:4px;background:var(--gold);width:'+r+'%"></i></div></div><div style="text-align:right"><b>'+stock+' pcs</b><div class="sub">'+quotes+' active buy quotes</div><span class="pill">'+(r>=70?"Trusted":r>=30?"Known":"New contact")+'</span></div></div>'
  }).join("")};
-document.querySelectorAll(".mobile-nav [data-page]").forEach(b=>b.addEventListener("click",()=>nav(b.dataset.page)));
 const style=document.createElement("style");style.textContent=".repbar{height:4px;background:#11181c;margin-top:7px;max-width:180px}.repbar i{display:block;height:4px;background:var(--gold)}";document.head.appendChild(style);
 clampQuotes();localStorage.setItem("flea-save",JSON.stringify(S));render();
 })();
