@@ -198,6 +198,7 @@ clampQuotes();localStorage.setItem("flea-save",JSON.stringify(S));render();
    });
   setTimeout(()=>{const d=document.getElementById("alertdirection");if(d&&old)d.value=old.direction},0);
  }
+ window.__fleaSetPriceAlert=setAlert;
  function checkAlerts(){
   let changed=false;
   Object.entries(S.priceAlerts).forEach(([id,a])=>{
@@ -231,6 +232,23 @@ clampQuotes();localStorage.setItem("flea-save",JSON.stringify(S));render();
  const css=document.createElement("style");css.textContent="#watchlist .row{align-items:center}#watchlist .row>div:last-child{min-width:145px}";document.head.appendChild(css);
  localStorage.setItem("flea-save",JSON.stringify(S));
  render();
+})();
+</script>
+
+<script>
+(function(){
+ const previous=renderDetail;
+ renderDetail=function(){
+  previous();
+  const item=byId(S.selected);
+  const actions=detail.querySelector(".actions");
+  if(!item||!actions||actions.querySelector("[data-price-alert]"))return;
+  const button=document.createElement("button");button.className="btn";button.dataset.priceAlert="1";
+  button.textContent=S.priceAlerts&&S.priceAlerts[item.id]?"Edit price alert":"Price alert";
+  button.onclick=()=>window.__fleaSetPriceAlert(item.id);
+  actions.appendChild(button);
+ };
+ renderDetail();
 })();
 </script>
 </body></html>
