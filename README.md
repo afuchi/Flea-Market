@@ -11,7 +11,7 @@ Open `index.html` in a modern browser. Game state is saved in browser local stor
 - Browse simulated trader listings
 - Search, category filtering, and sorting
 - Inspect item details, market depth, visible sell-side asks, and your own open bids
-- Buy items from individual listings
+- Buy quantities across multiple trader listings, automatically filling the cheapest asks first
 - Store purchased inventory
 - Create and withdraw sell offers
 - Place purchase orders with reserved funds, instant fills, and resting unfilled bids
