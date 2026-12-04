@@ -128,7 +128,7 @@ try {
   assert.equal(await page.evaluate(() => S.listings.some(x => x.id === "smoke-agent-ask")), false, "simulated users should trade with each other");
   assert.ok(await page.locator("#marketActivity").innerText().then(x => /bought|sold|initialized/i.test(x)), "market activity feed should show simulated activity");
   assert.ok(await page.evaluate(() => Object.values(S.priceHistory).some(points => points.length > 1)), "market pulse should append price history");
-  await page.evaluate(() => { const it = S.items.find(x => x.marketable && !x.legacy); addStock(it.id, 1); });
+  await page.evaluate(() => { const it = S.items.find(x => x.marketable && !x.legacy); addStock(it.id, 1); save(); });
 
   await page.reload();
   await page.waitForFunction(() => window.__eftDatabaseReady === true, null, { timeout: 90000 });
