@@ -558,7 +558,7 @@ function wrappedRenderDetail(){
   body.appendChild(section);
  }
 }
-renderMarket=wrappedRenderMarket;renderDetail=wrappedRenderDetail;buyListing=customBuy;sellItem=customSell;
+renderMarket=wrappedRenderMarket;renderDetail=wrappedRenderDetail;buyListing=customBuy;sellItem=customSell;$("sell").onclick=customSell;
 pulseMarket=function(){
  if(!ready){basePulse();return}
  const beforeTime=S.lastPulse||Date.now(),ticks=Math.min(120,Math.floor((Date.now()-beforeTime)/60000));
