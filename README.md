@@ -24,6 +24,9 @@ Open `index.html` in a modern browser. Game state is saved in browser local stor
 - List player sell offers in the market, with immediate fills against simulated trader bids
 - Charge a 2% listing fee (minimum €0.10) on offers that remain listed
 - Simulate market activity every minute with NPC restocking, bid replenishment, and small price movements
+- Generate rotating category-specific shortages and surpluses that influence item prices, listing prices, and restocking targets
+- Display a live market bulletin with the affected category, event description, and remaining duration
+- Support euro-cent price precision for bids and sell offers
 - Apply elapsed market cycles on return, capped at 120 minutes
 - View trader buy quotes and your own bids in the item order book
 - Balance, trader reputation, and trade history
