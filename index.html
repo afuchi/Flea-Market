@@ -180,4 +180,57 @@ const style=document.createElement("style");style.textContent=".repbar{height:4p
 clampQuotes();localStorage.setItem("flea-save",JSON.stringify(S));render();
 })();
 </script>
+
+<script>
+(function(){
+ if(!S.priceAlerts)S.priceAlerts={};
+ const alertFor=id=>S.priceAlerts[id]||null;
+ function setAlert(id){
+  const item=byId(id),old=alertFor(id);
+  modal("Price alert",item.name+" · alert when the market crosses your target price",
+   '<div class="field"><label>Condition</label><select id="alertdirection"><option value="above">Price rises above</option><option value="below">Price falls below</option></select></div><div class="field"><label>Target price (€)</label><input id="alerttarget" type="number" min="0.01" step="0.01" value="'+(old?old.target:round2(item.price))+'"></div><div class="note">Alerts are checked whenever the market updates. They remain saved with this browser profile.</div>',
+   ()=>{
+    const direction=document.getElementById("alertdirection").value;
+    const target=round2(+document.getElementById("alerttarget").value);
+    if(!Number.isFinite(target)||target<.01){notify("Enter a valid target price");return false}
+    S.priceAlerts[id]={direction,target,lastPrice:item.price};
+    save();render();notify("Price alert saved");return true;
+   });
+  setTimeout(()=>{const d=document.getElementById("alertdirection");if(d&&old)d.value=old.direction},0);
+ }
+ function checkAlerts(){
+  let changed=false;
+  Object.entries(S.priceAlerts).forEach(([id,a])=>{
+   const item=byId(id);if(!item){delete S.priceAlerts[id];changed=true;return}
+   const previous=Number.isFinite(a.lastPrice)?a.lastPrice:item.price;
+   const crossed=a.direction==="above"?(previous<a.target&&item.price>=a.target):(previous>a.target&&item.price<=a.target);
+   if(crossed)notify(item.name+" crossed "+money(a.target)+" · now "+money(item.price));
+   if(previous!==item.price){a.lastPrice=item.price;changed=true}
+  });
+  if(changed)localStorage.setItem("flea-save",JSON.stringify(S));
+ }
+ const oldSimpleRows=simpleRows;
+ simpleRows=function(){
+  oldSimpleRows();
+  document.querySelectorAll("#watchlist [data-inspect]").forEach(button=>{
+   const id=button.dataset.inspect,row=button.closest(".row"),a=alertFor(id);
+   if(!row)return;
+   const right=row.querySelector("div[style*='text-align:right']");
+   if(!right)return;
+   const tools=document.createElement("div");tools.style.cssText="display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;margin-top:5px";
+   const edit=document.createElement("button");edit.className="btn";edit.textContent=a?"Edit alert":"＋ Price alert";edit.onclick=()=>setAlert(id);tools.appendChild(edit);
+   if(a){
+    const remove=document.createElement("button");remove.className="btn";remove.textContent="Remove";remove.onclick=()=>{delete S.priceAlerts[id];save();render();notify("Price alert removed")};tools.appendChild(remove);
+    const info=document.createElement("div");info.className="sub";info.style.marginTop="4px";info.textContent=(a.direction==="above"?"Alert above ":"Alert below ")+money(a.target);right.appendChild(info);
+   }
+   right.appendChild(tools);
+  });
+ };
+ const oldRender=render;
+ render=function(){oldRender();checkAlerts()};
+ const css=document.createElement("style");css.textContent="#watchlist .row{align-items:center}#watchlist .row>div:last-child{min-width:145px}";document.head.appendChild(css);
+ localStorage.setItem("flea-save",JSON.stringify(S));
+ render();
+})();
+</script>
 </body></html>
