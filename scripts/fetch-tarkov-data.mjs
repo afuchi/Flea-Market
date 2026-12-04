@@ -5,10 +5,10 @@ const query = "query FleaMarketItems { items(lang: en) { id name shortName baseP
 
 const response = await fetch(endpoint, {
   method: "POST",
-  headers: { "content-type": "application/json", accept: "application/json" },
+  headers: { "content-type": "application/json", accept: "application/json", "user-agent": "FleaMarketPrototype/1.0 (GitHub repository afuchi/Flea-Market)" },
   body: JSON.stringify({ query })
 });
-if (!response.ok) throw new Error("Tarkov.dev HTTP " + response.status);
+if (!response.ok) throw new Error("Tarkov.dev HTTP " + response.status + ": " + (await response.text()).slice(0, 1800));
 const payload = await response.json();
 if (payload.errors?.length) throw new Error(payload.errors.map(x => x.message).join("; "));
 if (!Array.isArray(payload.data?.items)) throw new Error("Tarkov.dev returned no item array");
