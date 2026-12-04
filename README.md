@@ -48,7 +48,7 @@ Open `index.html` in a modern browser. The checked-in item database is loaded fr
 
 ## Browser tests
 
-A Chromium end-to-end smoke suite runs on pushes to `main`. It verifies the live item import, weapon and attachment entries, simulated user listings and bids, player-to-user purchases and sales, user-to-user trading, trader negotiation, price alerts, persistence, mobile navigation and uncaught browser errors.
+Chromium and WebKit end-to-end smoke suites run on pushes to `main`. It verifies the live item import, weapon and attachment entries, simulated user listings and bids, player-to-user purchases and sales, user-to-user trading, trader negotiation, price alerts, persistence, mobile navigation and uncaught browser errors.
 
 ## Current limitations
 
