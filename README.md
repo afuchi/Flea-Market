@@ -10,7 +10,7 @@ A standalone browser-based flea-market simulation inspired by Escape from Tarkov
 - Includes flea-restricted items in the searchable catalogue and marks whether an item is flea eligible.
 - Search covers the full imported item catalogue, not only items with active listings.
 - Uses the current flea average (or lowest flea listing) where available, falling back to the in-game base price. Source rouble values are divided by 100 for the prototype's euro display scale. This is a game-economy conversion, not a live currency exchange rate.
-- The browser caches the imported catalogue separately. If the checked-in database and browser cache are unavailable, the market pauses and clearly reports the error rather than presenting placeholder goods as Tarkov items.
+- The full catalogue is loaded from the checked-in JSON file and is not duplicated into the game save. If that file is unavailable, the market pauses and clearly reports the error rather than presenting placeholder goods as Tarkov items.
 
 Tarkov.dev and Tarkov-Stammtisch are community data sources, not official Battlestate Games services. Escape from Tarkov names and game assets are the property of Battlestate Games and their respective rights holders.
 
