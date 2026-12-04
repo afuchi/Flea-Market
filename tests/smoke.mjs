@@ -60,7 +60,7 @@ try {
   assert.equal(await page.locator("#modalbg").evaluate(el => el.classList.contains("open")), false);
 
   await page.locator("#search").fill("");
-  await page.locator('[data-page="market"]').first().click();
+  await page.locator('.eft-topnav [data-page="market"]').click();
   const userListing = await page.evaluate(() => {
     const l = S.listings.filter(x => x.owner === "marketUser" && x.qty > 0 && x.price < S.balance * 0.7).find(x => { const asks = S.listings.filter(a => a.item === x.item); return x.price === Math.min(...asks.map(a => a.price)); });
     return l ? { id: l.id, userId: l.marketUserId, item: l.item, sellerWallet: S.marketUsers.find(u => u.id === l.marketUserId).wallet } : null;
@@ -68,10 +68,10 @@ try {
   assert.ok(userListing, "a simulated user listing should exist");
   await page.locator('.listing[data-id="' + userListing.id + '"]').click();
   await page.locator("#watchToggle").click();
-  await page.locator('[data-page="watchlist"]').first().click();
+  await page.locator('.eft-topnav [data-page="watchlist"]').click();
   assert.ok(await page.locator("#watchlist .row").count() > 0, "watchlist should retain selected item");
 
-  await page.locator('[data-page="market"]').first().click();
+  await page.locator('.eft-topnav [data-page="market"]').click();
   await page.locator('.listing[data-id="' + userListing.id + '"]').click();
   await page.locator("#buy").click();
   await page.locator("#qty").fill("1");
@@ -126,7 +126,7 @@ try {
   assert.equal(botOfferFill.bidLeft, false, "simulated buyer order should be consumed");
   assert.ok(botOfferFill.qty > botOfferFill.before, "simulated buyer should receive the item from the player's offer");
 
-  await page.locator('[data-page="market"]').first().click();
+  await page.locator('.eft-topnav [data-page="market"]').click();
   await page.locator("#search").fill("");
   const traderListing = await page.evaluate(() => {
     const l = S.listings.find(x => x.owner === "npc" && x.qty > 0);
