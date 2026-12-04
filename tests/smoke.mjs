@@ -54,7 +54,7 @@ try {
   await page.locator("#search").fill("");
   await page.locator('[data-page="market"]').first().click();
   const userListing = await page.evaluate(() => {
-    const l = S.listings.find(x => x.owner === "marketUser" && x.qty > 0);
+    const l = S.listings.filter(x => x.owner === "marketUser" && x.qty > 0 && x.price < S.balance * 0.7).find(x => { const asks = S.listings.filter(a => a.item === x.item); return x.price === Math.min(...asks.map(a => a.price)); });
     return l ? { id: l.id, userId: l.marketUserId, item: l.item, sellerWallet: S.marketUsers.find(u => u.id === l.marketUserId).wallet } : null;
   });
   assert.ok(userListing, "a simulated user listing should exist");
