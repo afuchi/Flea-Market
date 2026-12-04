@@ -240,7 +240,8 @@ clampQuotes();localStorage.setItem("flea-save",JSON.stringify(S));render();
  const previous=renderDetail;
  renderDetail=function(){
   previous();
-  const item=byId(S.selected);
+  const selectedListing=S.listings.find(x=>x.id===S.selected);
+  const item=selectedListing?byId(selectedListing.item):null;
   const actions=detail.querySelector(".actions");
   if(!item||!actions||actions.querySelector("[data-price-alert]"))return;
   const button=document.createElement("button");button.className="btn";button.dataset.priceAlert="1";
