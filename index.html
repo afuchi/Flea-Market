@@ -147,7 +147,7 @@ const marketEvents=[
 function newMarketEvent(now=Date.now()){let e=marketEvents[Math.floor(Math.random()*marketEvents.length)],cats=[...new Set(S.items.map(x=>x.cat))],category=cats[Math.floor(Math.random()*cats.length)];return{...e,category,endsAt:now+(25+Math.floor(Math.random()*26))*60000}}
 if(!S.marketEvent||!S.marketEvent.endsAt)S.marketEvent=newMarketEvent();
 function marketEventEffect(item){return S.marketEvent&&S.marketEvent.category===item.cat?S.marketEvent.impact:0}
-function save(){localStorage.setItem("flea-save",JSON.stringify(S));render()}
+function save(){(window.__fleaPersist?window.__fleaPersist():localStorage.setItem("flea-save",JSON.stringify(S)));render()}
 function pulseMarket(){let now=Date.now(),elapsed=Math.min(120,Math.floor((now-(S.lastPulse||now))/60000));if(elapsed<1)return;for(let t=0;t<elapsed;t++){let tickTime=now-(elapsed-t-1)*60000;if(!S.marketEvent||S.marketEvent.endsAt<=tickTime)S.marketEvent=newMarketEvent(tickTime);S.items.forEach(it=>{let eventImpact=marketEventEffect(it),supply=S.listings.filter(x=>x.item===it.id).reduce((n,x)=>n+x.qty,0),target=(it.demand==="High"?15:it.demand==="Medium"?24:35)*(eventImpact>0?.72:eventImpact<0?1.35:1);if(supply<target){let trader=traderForCategory(it.cat,t),qty=Math.max(1,Math.round((1+Math.floor(Math.random()*4)+(eventImpact<0?2:0))*trader.stock)),price=Math.max(.01,round2(it.price*(.94+Math.random()*.12)*trader.sell*(eventImpact>0?1.04:eventImpact<0?.96:1)));S.listings.push({id:"l"+Math.random().toString(36).slice(2),item:it.id,price,qty,owner:"npc",traderId:trader.id})}let bids=S.npcBids.filter(x=>x.item===it.id).sort((a,b)=>b.price-a.price);bids.forEach(b=>{let trader=traderById(b.traderId);if(b.qty<3)b.qty+=Math.max(1,Math.round((1+Math.floor(Math.random()*3))*trader.stock));let target=it.price*(trader.buy-(b.tier-1)*.055);b.price=round2(Math.max(.01,b.price*.7+target*.3))});if(window.__fleaClampQuotes)window.__fleaClampQuotes();if(window.__fleaBeginOfferFills)window.__fleaBeginOfferFills(it.id);S.offers.filter(o=>o.item===it.id).forEach(o=>{for(let bid of bids){if(!o.qty)break;if(o.price<=bid.price&&bid.qty>0){let fill=Math.min(o.qty,bid.qty),revenue=fill*bid.price;o.qty-=fill;bid.qty-=fill;S.balance+=revenue;S.history.unshift({kind:"Offer filled by trader",name:it.name,qty:fill,total:revenue,when:new Date().toLocaleString()})}}if(!o.qty)S.offers=S.offers.filter(x=>x.id!==o.id)});if(window.__fleaEndOfferFills)window.__fleaEndOfferFills(it.id);let supplyNow=S.listings.filter(x=>x.item===it.id).reduce((n,x)=>n+x.qty,0),demandNow=S.npcBids.filter(x=>x.item===it.id).reduce((n,x)=>n+x.qty,0)+S.orders.filter(x=>x.item===it.id).reduce((n,x)=>n+x.qty,0),pressure=Math.max(-.012,Math.min(.012,(demandNow-supplyNow)*.00008));let drift=(Math.random()-.48)*(it.demand==="High"?.018:.01)+eventImpact*.003+pressure;it.price=Math.max(.01,round2(it.price*(1+drift)));it.change=+(drift*100).toFixed(1);let tracked=S.listings.some(x=>x.item===it.id)||S.offers.some(x=>x.item===it.id)||S.orders.some(x=>x.item===it.id)||S.inventory.some(x=>x.item===it.id)||S.watchlist.includes(it.id);if(tracked){let h=S.priceHistory[it.id]||(S.priceHistory[it.id]=[]);h.push({t:now,p:it.price});if(h.length>168)h.splice(0,h.length-168)}})}S.orders.slice().forEach(o=>{let left=o.qty,spent=0;let asks=S.listings.filter(x=>x.item===o.item&&x.price<=o.price).sort((a,b)=>a.price-b.price);for(let a of asks){if(!left)break;let fill=Math.min(left,a.qty),cost=fill*a.price;left-=fill;spent+=cost;a.qty-=fill;addStock(o.item,fill);if(!a.qty)S.listings=S.listings.filter(x=>x.id!==a.id)}if(spent){let filled=o.qty-left,release=filled*o.price;S.balance+=release-spent;o.qty=left;o.reserved-=release;S.history.unshift({kind:"Resting bid filled",name:byId(o.item).name,qty:filled,total:spent,when:new Date().toLocaleString()});S.rep=Math.min(5,S.rep+.01);if(!o.qty)S.orders=S.orders.filter(x=>x.id!==o.id)}});const protectedHistory=new Set([...(S.listings||[]),...(S.offers||[]),...(S.orders||[]),...(S.inventory||[]),...(S.npcBids||[]),...(S.userBids||[])].map(x=>x.item).concat(S.watchlist||[]));Object.entries(S.priceHistory||{}).sort((a,b)=>((b[1][b[1].length-1]?.t||0)-(a[1][a[1].length-1]?.t||0))).forEach(([id],index)=>{if(index<350)protectedHistory.add(id)});Object.keys(S.priceHistory||{}).forEach(id=>{if(!protectedHistory.has(id))delete S.priceHistory[id]});S.lastPulse=now;localStorage.setItem("flea-save",JSON.stringify(S));}
 function notify(s){let t=document.getElementById("toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
 function nav(p){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+p));document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===p));let names={market:"Browse market",watchlist:"Watchlist",orders:"My orders",offers:"My offers",inventory:"Inventory",history:"Trade history",traders:"Traders"};title.textContent=names[p];crumb.textContent=p.toUpperCase();render()}
@@ -206,6 +206,7 @@ function settlePending(){
  }
  pending=null;clampQuotes();
 }
+window.__fleaSettlePending=settlePending;
 const baseSave=save;
 save=function(){settlePending();localStorage.setItem("flea-save",JSON.stringify(S));baseSave()};
 function openTransaction(kind,action){let wasOpen=modalbg.classList.contains("open");action();if(!wasOpen&&modalbg.classList.contains("open")){let button=document.getElementById("confirm"),handler=button.onclick;button.onclick=()=>{snapshot(kind);return handler()}}}
@@ -577,12 +578,19 @@ function bind(){
  $("category")?.addEventListener("change",()=>{if(ready)renderMarket()});
 
 }
+function persistGame(){
+ const refs=new Set([...(S.inventory||[]).map(x=>x.item),...(S.orders||[]).map(x=>x.item),...(S.offers||[]).map(x=>x.item),...(S.watchlist||[]),...Object.keys(S.priceAlerts||{}),...(S.listings||[]).map(x=>x.item),...(S.npcBids||[]).map(x=>x.item),...(S.userBids||[]).map(x=>x.item)]);
+ const selected=(S.listings||[]).find(x=>x.id===S.selected);if(selected)refs.add(selected.item);
+ const saved={...S,items:S.items.filter(x=>x.legacy||refs.has(x.id))};
+ localStorage.setItem("flea-save",JSON.stringify(saved));
+}
+window.__fleaPersist=persistGame;
+save=function(){if(window.__fleaSettlePending)window.__fleaSettlePending();persistGame();render()};
 function apply(items,cached){
  const valid=items.map(x=>x.eftId?x:normalize(x)).filter(x=>x.id&&x.name);
  if(valid.length<1000)throw Error("Incomplete item catalogue");
  S.items=preserveLegacy(valid);
- // The full 5k+ item catalogue is cached separately; keep only referenced legacy entries in the game save.
- Object.defineProperty(S.items,"toJSON",{configurable:true,enumerable:false,value:function(){const refs=new Set([...(S.inventory||[]).map(x=>x.item),...(S.orders||[]).map(x=>x.item),...(S.offers||[]).map(x=>x.item),...(S.watchlist||[]),...Object.keys(S.priceAlerts||{}),...(S.listings||[]).map(x=>x.item),...(S.npcBids||[]).map(x=>x.item),...(S.userBids||[]).map(x=>x.item)]);const selected=(S.listings||[]).find(x=>x.id===S.selected);if(selected)refs.add(selected.item);return Array.prototype.filter.call(this,x=>x.legacy||refs.has(x.id))}});
+
  S.listings.filter(x=>x.owner==="marketUser").forEach(x=>{delete x.traderId});
  const trackedIds=new Set([...(S.listings||[]),...(S.offers||[]),...(S.orders||[]),...(S.inventory||[]),...(S.npcBids||[]),...(S.userBids||[])].map(x=>x.item).concat(S.watchlist||[],Object.keys(S.priceAlerts||{})));S.priceHistory=Object.fromEntries(Object.entries(S.priceHistory||{}).filter(([id])=>trackedIds.has(id)));
  if(!Array.isArray(S.marketUsers)||!S.marketUsers.length||!S.listings.some(x=>x.owner==="marketUser"))seedMarket();
