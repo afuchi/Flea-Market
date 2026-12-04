@@ -18,12 +18,91 @@ main{padding:24px clamp(14px,3vw,40px);min-width:0}.top{display:flex;justify-con
 .toast{position:fixed;right:18px;bottom:18px;background:#29392f;border:1px solid #52745b;padding:11px 15px;display:none;z-index:9}.toast.show{display:block}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.detail{position:static}.stats{gap:6px}.stat{padding:9px}.stat b{font-size:15px}}
 @media(max-width:620px){.shell{display:block}.side{display:none}.mobile-nav{display:grid;grid-template-columns:repeat(6,1fr);position:sticky;bottom:0;z-index:4;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);background:#171d21}main{padding:15px 10px 22px}.top{align-items:flex-start}.rep{display:none}.balance{padding:6px 8px}.balance b{font-size:14px}.thead,.listing{grid-template-columns:minmax(130px,1.6fr) .8fr .6fr;padding:9px 7px;gap:5px}.thead span:nth-child(3),.listing .change{display:none}.ico{width:33px;height:33px;font-size:17px}.iname{font-size:11px}.toolbar select{max-width:145px}}
-</style></head>
+</style>
+<style id="eft-market-skin">
+:root{--bg:#171a18;--side:#20231f;--panel:#242722;--panel2:#30342c;--line:#45483d;--text:#d5d4c9;--muted:#929387;--gold:#b7a16b;--green:#9da77b;--red:#b77d6e}
+body{background:#171a18;color:#d5d4c9;font-family:"Arial Narrow","Roboto Condensed",Arial,sans-serif;letter-spacing:.1px}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.13;background:repeating-linear-gradient(0deg,transparent 0 3px,#000 4px);z-index:0}
+.shell{position:relative;z-index:1;grid-template-columns:194px minmax(0,1fr);background:linear-gradient(115deg,#191c19,#151815 62%,#1d201b)}
+.side{background:linear-gradient(180deg,#292c25,#1d201c);border-right:1px solid #555747;padding:18px 10px;gap:20px}
+.logo{padding:3px 10px 18px;border-bottom:1px solid #555747}
+.logo small{color:#b7a16b;font-size:9px;letter-spacing:2.5px}
+.logo b{display:block;font-size:20px;letter-spacing:2px;color:#dedbcf;text-shadow:1px 2px #000}
+.navlabel{color:#9a967e;letter-spacing:2px;font-size:9px}
+.nav{gap:2px}.nav button{font-size:12px;letter-spacing:.4px;padding:10px 11px;border-radius:0;border-left:3px solid transparent;color:#b8b8ac}
+.nav button.active,.nav button:hover{background:#383b31;color:#f0ebdc;box-shadow:none;border-left-color:#c1a66b}
+.foot{border-color:#555747;color:#8f9184;font-size:9px;letter-spacing:1px}
+main{padding:18px clamp(12px,2vw,28px);background:linear-gradient(135deg,#1d201c 0%,#191c19 58%,#20231d 100%)}
+.top{margin-bottom:13px;padding-bottom:12px;border-bottom:1px solid #555747}
+.eyebrow{color:#a7a48f;letter-spacing:2px;font-size:9px}
+h1{font-size:23px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:#e1ddce}
+.balance{background:#292c25;border:1px solid #565746;border-radius:0;padding:7px 12px}
+.balance small{color:#a6a18b;letter-spacing:1.4px}
+.balance b{color:#d8c28c;font-size:16px}
+.rep{font-size:10px;letter-spacing:1px}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-bottom:12px;background:#515345;border:1px solid #515345}
+.stat{border:0;border-radius:0;background:#292c25;padding:7px 12px}
+.stat span{font-size:9px;letter-spacing:1.5px;color:#a6a18b}
+.stat b{font-size:15px;color:#ddd9ca}
+.toolbar{gap:5px;margin-bottom:8px}
+input,select{background:#171a17;border:1px solid #55594a;border-radius:0;color:#e0ddcf;padding:9px;font-size:12px}
+input:focus,select:focus{outline:1px solid #b7a16b;border-color:#b7a16b}
+.btn{background:#35382f;border:1px solid #666653;border-radius:0;color:#d7d4c7;padding:8px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.btn:hover{background:#45483b}.primary{background:#8c805c;color:#171812;border-color:#b6a36e;font-weight:700}.primary:hover{background:#b6a36e}
+.eventbar{background:#2b2d24;border:1px solid #5b5844;border-left:3px solid #b7a16b;border-radius:0;padding:8px 11px;margin-bottom:8px}
+.tabs{gap:0;border-bottom:1px solid #5b5b4b;margin-bottom:8px}
+.tabs button{font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:8px 13px;color:#aaa995}
+.tabs button.active{color:#e5dfcb;border-bottom:2px solid #c0a76e;background:#2c2e26}
+.layout{grid-template-columns:minmax(0,1fr) 300px;gap:8px}
+.box,.stat{border-radius:0;background:#242722;border-color:#4b4d40}
+.boxhead{background:#303229;border-bottom:1px solid #565747;padding:9px 11px;color:#c1b995;font-size:9px;letter-spacing:1.5px}
+.thead,.listing{grid-template-columns:minmax(190px,2.1fr) minmax(120px,1.15fr) minmax(100px,.9fr) 55px;gap:10px;padding:8px 11px}
+.thead{background:#373a30;color:#c1bdab;font-size:9px;letter-spacing:1.5px;border-bottom:1px solid #666653}
+.listing{min-height:54px;border-bottom:1px solid #3b3e34;background:#262923}
+.listing:nth-child(even){background:#22251f}
+.listing:hover,.listing.selected{background:#383b30}
+.listing.selected{box-shadow:inset 3px 0 #c4a86d}
+.ico{width:38px;height:38px;border-radius:0;background:linear-gradient(145deg,#42473b,#252921);border:1px solid #666957;color:#d7d1bb;font-size:19px}
+.iname{font-size:12px;color:#e0ddcf;letter-spacing:.2px}
+.sub{color:#999b8d;font-size:9px}
+.sellername{font-size:11px;color:#c7c2ae;font-weight:600}
+.price{font-size:12px;color:#e0d4ad;font-weight:700;font-variant-numeric:tabular-nums}
+.qty{font-size:12px;font-weight:700;text-align:center;color:#d6d3c7}
+.detail{top:8px;background:#252821}
+.detailbody{padding:12px}
+.heroico{height:94px;border-radius:0;background:linear-gradient(145deg,#41463a,#22261f);border:1px solid #626653}
+.detail h2{font-size:17px;text-transform:uppercase;letter-spacing:.7px;color:#e0ddcf}
+.bigprice{font-size:23px;color:#d9c28a}
+.grid2{gap:8px;margin:12px 0}
+.grid2 span{color:#a5a18e;letter-spacing:1.3px}
+.chart{border-radius:0;background:#191d18;border-color:#4b4d40}
+.watch{border-radius:0;color:#d3c18c;border-color:#66614b;background:#2c2d25;text-transform:uppercase;font-size:10px;letter-spacing:.6px}
+.watch.on{background:#46402c}
+.row{border-color:#46493d}
+.pill{border-radius:0;background:#39382b;border-color:#6b6245;color:#d8c58f}
+.modal{border-radius:0;background:#282b24;border-color:#6a6b58}
+.modal input,.modal select{border-radius:0}
+.toast{border-radius:0;background:#30382d;border-color:#667454}
+.empty{font-size:11px;letter-spacing:.4px}
+.mobile-nav{background:#20231f;border-top:1px solid #5b5b4b}
+.mobile-nav button{background:#242721;text-transform:uppercase;letter-spacing:.3px}
+.mobile-nav button.active{color:#dfca92;border-top-color:#c1a66b}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.detail{position:static}}
+@media(max-width:620px){
+ .shell{display:block}.side{display:none}main{padding:12px 8px 16px}
+ .top{align-items:flex-start}.stats{gap:1px}
+ .thead,.listing{grid-template-columns:minmax(115px,1.5fr) minmax(78px,.9fr) minmax(70px,.8fr) 36px;padding:7px 6px;gap:5px}
+ .sellername{font-size:9px}.seller .sub{font-size:8px}
+ .iname{font-size:10px}.ico{width:31px;height:31px;font-size:16px}
+ .qty{font-size:10px}.toolbar input{min-width:120px}
+}
+</style>
+</head>
 <body><div class="shell">
 <aside class="side"><div class="logo"><small>INDEPENDENT EXCHANGE</small><b>FLEA MARKET</b></div><div><div class="navlabel">MARKET</div><nav class="nav"><button class="active" data-page="market">Browse market</button><button data-page="watchlist">Watchlist</button><button data-page="orders">My orders</button><button data-page="offers">My offers</button><button data-page="inventory">Inventory</button><button data-page="traders">Traders</button></nav></div><div><div class="navlabel">INTELLIGENCE</div><nav class="nav"><button data-page="history">Trade history</button></nav></div><div class="foot">LOCAL ECONOMY SIMULATION<br>PROTOTYPE 0.1</div></aside>
 <main><header class="top"><div><div class="eyebrow">TRADING TERMINAL / <span id="crumb">MARKET</span></div><h1 id="title">Browse market</h1></div><div class="account"><div class="rep">TRADER REP <b id="rep">0.20</b></div><div class="balance"><small>AVAILABLE BALANCE</small><b id="balance">€ 125,000</b></div></div></header>
 <div class="stats"><div class="stat"><span>Market listings</span><b id="listingCount">0</b></div><div class="stat"><span>Active orders</span><b id="orderCount">0</b></div><div class="stat"><span>Net worth</span><b id="worth">€ 125,000</b></div></div>
-<section class="page active" id="page-market"><div class="toolbar"><input id="search" placeholder="Search item or category"><select id="category"><option>All categories</option><option>Electronics</option><option>Tools</option><option>Medical</option><option>Materials</option><option>Components</option><option>Equipment</option><option>Provisions</option></select><select id="sort"><option value="asc">Price: low first</option><option value="desc">Price: high first</option><option value="name">Name</option></select><button class="btn primary" id="sell">＋ List item</button></div><div class="eventbar" id="marketEvent"></div><div class="tabs"><button class="active" data-filter="all">All listings</button><button data-filter="npc">Trader listings</button><button data-filter="player">Player listings</button></div><div class="layout"><div class="box"><div class="boxhead"><span>AVAILABLE OFFERS</span><span id="results">0 RESULTS</span></div><div class="thead"><span>ITEM</span><span>UNIT PRICE</span><span>CHANGE</span><span>QTY</span></div><div id="list"></div></div><aside class="box detail" id="detail"><div class="empty">Select a listing to inspect it.</div></aside></div></section>
+<section class="page active" id="page-market"><div class="toolbar"><input id="search" placeholder="Search item or category"><select id="category"><option>All categories</option><option>Electronics</option><option>Tools</option><option>Medical</option><option>Materials</option><option>Components</option><option>Equipment</option><option>Provisions</option></select><select id="sort"><option value="asc">Price: low first</option><option value="desc">Price: high first</option><option value="name">Name</option></select><button class="btn primary" id="sell">＋ List item</button></div><div class="eventbar" id="marketEvent"></div><div class="tabs"><button class="active" data-filter="all">All listings</button><button data-filter="npc">Trader listings</button><button data-filter="player">Player listings</button></div><div class="layout"><div class="box"><div class="boxhead"><span>AVAILABLE OFFERS</span><span id="results">0 RESULTS</span></div><div class="thead"><span>ITEM</span><span>SELLER</span><span>PRICE</span><span>COUNT</span></div><div id="list"></div></div><aside class="box detail" id="detail"><div class="empty">Select a listing to inspect it.</div></aside></div></section>
 <section class="page" id="page-watchlist"><div class="box simple"><h2>Watchlist</h2><p>Items you are monitoring. Select one to inspect its current market.</p><div id="watchlist"></div></div></section>
 <section class="page" id="page-orders"><div class="box simple"><h2>Purchase orders</h2><p>Open bids and reserved funds.</p><div id="orders"></div></div></section>
 <section class="page" id="page-offers"><div class="box simple"><h2>My offers</h2><p>Items currently listed for sale.</p><div id="offers"></div></div></section>
@@ -76,7 +155,7 @@ document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>nav(b.dataset.
 function stats(){balance.textContent=money(S.balance);rep.textContent=S.rep.toFixed(2);listingCount.textContent=S.listings.length+S.offers.length;orderCount.textContent=S.orders.length;worth.textContent=money(S.balance+S.inventory.reduce((n,x)=>n+x.qty*byId(x.item).base*.65,0)+S.offers.reduce((n,x)=>n+x.qty*x.price,0)+S.orders.reduce((n,x)=>n+x.reserved,0))}
 function marketAsks(){return [...S.listings,...S.offers.map(o=>({...o,owner:"player",source:"offer"}))]}
 function findAsk(id){let a=S.listings.find(x=>x.id===id);if(a)return a;let o=S.offers.find(x=>x.id===id);if(o)o.owner="player";return o}
-function renderMarket(){let q=search.value.toLowerCase(),cat=category.value,filter=document.querySelector("[data-filter].active").dataset.filter,rows=marketAsks().filter(l=>{let i=byId(l.item);return i&&(i.name.toLowerCase().includes(q)||i.cat.toLowerCase().includes(q))&&(cat==="All categories"||i.cat===cat)&&(filter==="all"||filter===l.owner)});rows.sort((a,b)=>sort.value==="asc"?a.price-b.price:sort.value==="desc"?b.price-a.price:byId(a.item).name.localeCompare(byId(b.item).name));results.textContent=rows.length+" RESULTS";list.innerHTML=rows.length?rows.map(l=>{let i=byId(l.item);return `<div class="listing ${S.selected===l.id?"selected":""}" data-id="${l.id}"><div class="item"><div class="ico">${i.icon}</div><div style="min-width:0"><div class="iname">${i.name}</div><div class="sub">${i.cat} · ${l.owner==="npc"?"Trader":"Player"}</div></div></div><div class="price">${money(l.price)}</div><div class="change ${i.change>=0?"up":"down"}">${i.change>0?"+":""}${i.change}%</div><div>${l.qty}</div></div>`}).join(""):'<div class="empty">No matching listings.</div>';document.querySelectorAll(".listing").forEach(x=>x.onclick=()=>{S.selected=x.dataset.id;renderMarket()});if(!rows.some(x=>x.id===S.selected))S.selected=rows[0]?.id||null;renderDetail()}
+function renderMarket(){let q=search.value.toLowerCase(),cat=category.value,filter=document.querySelector("[data-filter].active").dataset.filter,rows=marketAsks().filter(l=>{let i=byId(l.item);return i&&(i.name.toLowerCase().includes(q)||i.cat.toLowerCase().includes(q))&&(cat==="All categories"||i.cat===cat)&&(filter==="all"||filter===l.owner)});rows.sort((a,b)=>sort.value==="asc"?a.price-b.price:sort.value==="desc"?b.price-a.price:byId(a.item).name.localeCompare(byId(b.item).name));results.textContent=rows.length+" RESULTS";list.innerHTML=rows.length?rows.map(l=>{let i=byId(l.item);return `<div class="listing ${S.selected===l.id?"selected":""}" data-id="${l.id}"><div class="item"><div class="ico">${i.icon}</div><div style="min-width:0"><div class="iname">${i.name}</div><div class="sub">${i.cat} · ${i.demand} demand</div></div></div><div class="seller"><div class="sellername">${l.owner==="npc"?traderName(l.traderId):"Your offer"}</div><div class="sub">${l.owner==="npc"?"Trader listing":"Player listing"}</div></div><div class="price">${money(l.price)}<div class="sub ${i.change>=0?"up":"down"}">${i.change>0?"+":""}${i.change}%</div></div><div class="qty">${l.qty}<div class="sub">pcs</div></div></div>`}).join(""):'<div class="empty">No matching listings.</div>';document.querySelectorAll(".listing").forEach(x=>x.onclick=()=>{S.selected=x.dataset.id;renderMarket()});if(!rows.some(x=>x.id===S.selected))S.selected=rows[0]?.id||null;renderDetail()}
 function renderDetail(){let l=findAsk(S.selected);if(!l){detail.innerHTML='<div class="empty">Select a listing to inspect it.</div>';return}let i=byId(l.item),hist=S.priceHistory[l.item]||[],asks=marketAsks().filter(x=>x.item===l.item).sort((a,b)=>a.price-b.price),bids=[...S.npcBids.filter(x=>x.item===l.item).map(x=>({...x,owner:traderName(x.traderId)})),...S.orders.filter(x=>x.item===l.item).map(x=>({...x,owner:"You"}))].sort((a,b)=>b.price-a.price),best=asks[0]?.price||i.price;detail.innerHTML=`<div class="detailbody"><div class="heroico">${i.icon}</div><div class="eyebrow">${i.cat.toUpperCase()}</div><h2>${i.name}</h2><div class="sub">Market item · standard condition</div><div class="eyebrow" style="margin-top:17px">SELECTED ASK</div><div class="bigprice">${money(l.price)}</div><div class="grid2"><div><span>Available</span><b>${l.qty} pcs</b></div><div><span>Seller</span><b>${l.owner==="npc"?traderName(l.traderId):"You"}</b></div><div><span>Reference</span><b>${money(i.price)}</b></div><div><span>Demand</span><b>${i.demand}</b></div></div><div class="chart-label"><span>PRICE HISTORY</span><span>${hist.length} RECORDS</span></div>${priceChart(hist,i.price)}<div class="actions"><button class="btn primary" id="buy" ${l.owner==="player"?"disabled":""}>${l.owner==="player"?"Your offer":"Buy"}</button><button class="btn" id="bid">Place bid</button></div><button class="watch ${S.watchlist.includes(i.id)?"on":""}" id="watchToggle">${S.watchlist.includes(i.id)?"★ Watching":"☆ Add to watchlist"}</button><div class="eyebrow" style="margin:18px 0 7px">MARKET DEPTH</div><div class="sub" style="display:flex;justify-content:space-between;margin-bottom:7px"><span>${asks.length} sell listings</span><span>Best ask: ${money(best)}</span></div>${asks.slice(0,5).map(a=>`<div class="row" style="padding:7px 0;font-size:11px"><span class="up">${money(a.price)}</span><span>${a.qty} pcs</span><span class="sub">${a.owner==="npc"?traderName(a.traderId):"Player"}</span></div>`).join("")}<div class="eyebrow" style="margin:15px 0 7px">BUY ORDERS</div>${bids.length?bids.slice(0,4).map(b=>`<div class="row" style="padding:7px 0;font-size:11px"><span class="down">${money(b.price)}</span><span>${b.qty} wanted</span><span class="sub">${b.owner}</span></div>`).join(""):'<div class="sub">No active bids for this item.</div>'}<div class="note">Market depth reflects currently visible simulation listings and your own bids. Purchases go directly to storage.</div></div>`;if(l.owner!=="player")buy.onclick=()=>buyListing(l.id);bid.onclick=()=>placeBid(l.item);watchToggle.onclick=()=>{S.watchlist=S.watchlist.includes(i.id)?S.watchlist.filter(x=>x!==i.id):[...S.watchlist,i.id];save();notify(S.watchlist.includes(i.id)?"Added to watchlist":"Removed from watchlist")}}
 function priceChart(hist,current){let pts=hist.slice(-48);if(pts.length<2)pts=[{p:current*.98},{p:current}];let vals=pts.map(x=>x.p),lo=Math.min(...vals),hi=Math.max(...vals),range=hi-lo||1,coords=vals.map((v,i)=>`${(i/(vals.length-1))*296+2},${78-((v-lo)/range)*68}`).join(" ");return `<svg class="chart" viewBox="0 0 300 90" preserveAspectRatio="none"><polyline points="${coords}" fill="none" stroke="#c5a66b" stroke-width="2" vector-effect="non-scaling-stroke"/><line x1="0" y1="80" x2="300" y2="80" stroke="#354149" stroke-width="1"/></svg><div class="chart-label"><span>LOW ${money(lo)}</span><span>HIGH ${money(hi)}</span></div>`}
 function addStock(id,n){let r=S.inventory.find(x=>x.item===id);r?r.qty+=n:S.inventory.push({item:id,qty:n})}
