@@ -17,7 +17,7 @@ main{padding:24px clamp(14px,3vw,40px);min-width:0}.top{display:flex;justify-con
 .modalbg{display:none;position:fixed;inset:0;background:#000b;place-items:center;padding:15px;z-index:5}.modalbg.open{display:grid}.modal{width:min(420px,100%);background:#1d252a;border:1px solid #52616a;padding:20px;border-radius:4px}.modal h2{margin:0;font-size:18px}.modal p{color:var(--muted);font-size:11px;margin:4px 0 15px}.field{display:grid;gap:5px;margin:12px 0}.field label{color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase}.field input,.field select{width:100%}.modalfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.mobile-nav{display:none}.mobile-nav button{background:#1b2328;border:0;border-top:2px solid transparent;color:#aab5bb;padding:10px 3px;font-size:10px}.mobile-nav button.active{border-top-color:var(--gold);color:#e5ca91}
 .toast{position:fixed;right:18px;bottom:18px;background:#29392f;border:1px solid #52745b;padding:11px 15px;display:none;z-index:9}.toast.show{display:block}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.detail{position:static}.stats{gap:6px}.stat{padding:9px}.stat b{font-size:15px}}
-@media(max-width:620px){.shell{display:block}.side{display:none}.mobile-nav{display:grid;grid-template-columns:repeat(5,1fr);position:sticky;bottom:0;z-index:4;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);background:#171d21}main{padding:15px 10px 22px}.top{align-items:flex-start}.rep{display:none}.balance{padding:6px 8px}.balance b{font-size:14px}.thead,.listing{grid-template-columns:minmax(130px,1.6fr) .8fr .6fr;padding:9px 7px;gap:5px}.thead span:nth-child(3),.listing .change{display:none}.ico{width:33px;height:33px;font-size:17px}.iname{font-size:11px}.toolbar select{max-width:145px}}
+@media(max-width:620px){.shell{display:block}.side{display:none}.mobile-nav{display:grid;grid-template-columns:repeat(6,1fr);position:sticky;bottom:0;z-index:4;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);background:#171d21}main{padding:15px 10px 22px}.top{align-items:flex-start}.rep{display:none}.balance{padding:6px 8px}.balance b{font-size:14px}.thead,.listing{grid-template-columns:minmax(130px,1.6fr) .8fr .6fr;padding:9px 7px;gap:5px}.thead span:nth-child(3),.listing .change{display:none}.ico{width:33px;height:33px;font-size:17px}.iname{font-size:11px}.toolbar select{max-width:145px}}
 </style></head>
 <body><div class="shell">
 <aside class="side"><div class="logo"><small>INDEPENDENT EXCHANGE</small><b>FLEA MARKET</b></div><div><div class="navlabel">MARKET</div><nav class="nav"><button class="active" data-page="market">Browse market</button><button data-page="watchlist">Watchlist</button><button data-page="orders">My orders</button><button data-page="offers">My offers</button><button data-page="inventory">Inventory</button><button data-page="traders">Traders</button></nav></div><div><div class="navlabel">INTELLIGENCE</div><nav class="nav"><button data-page="history">Trade history</button></nav></div><div class="foot">LOCAL ECONOMY SIMULATION<br>PROTOTYPE 0.1</div></aside>
@@ -30,7 +30,7 @@ main{padding:24px clamp(14px,3vw,40px);min-width:0}.top{display:flex;justify-con
 <section class="page" id="page-inventory"><div class="box simple"><h2>Storage</h2><p>Your available stock.</p><div id="inventory"></div></div></section>
 <section class="page" id="page-traders"><div class="box simple"><h2>Independent traders</h2><p>Each desk has its own buying appetite, pricing and stock behaviour.</p><div id="traderDirectory"></div></div></section>
 <section class="page" id="page-history"><div class="box simple"><h2>Trade history</h2><p>Recorded purchases, orders and sales.</p><div id="history"></div></div></section>
-</main></div>
+<nav class="mobile-nav"><button data-page="market">Market</button><button data-page="watchlist">Watch</button><button data-page="orders">Orders</button><button data-page="offers">Offers</button><button data-page="inventory">Storage</button><button data-page="traders">Traders</button></nav></main></div>
 <div class="modalbg" id="modalbg"><div class="modal"><h2 id="mtitle"></h2><p id="mdesc"></p><div id="fields"></div><div class="modalfoot"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="confirm">Confirm</button></div></div></div><div class="toast" id="toast"></div>
 <script>
 const catalog=[
@@ -133,16 +133,14 @@ const baseSell=sellItem;
 sellItem=function(){snapshot("sell");baseSell()};
 const basePulse=pulseMarket;
 pulseMarket=function(){
- let beforeListings=new Set(S.listings.map(x=>x.id)),beforeBids=new Map(S.npcBids.map(x=>[x.id,x.qty]));
+ let beforeListings=new Map(S.listings.map(x=>[x.id,{qty:x.qty,traderId:x.traderId,price:x.price}])),beforeBids=new Map(S.npcBids.map(x=>[x.id,{qty:x.qty,traderId:x.traderId,price:x.price}]));
  let elapsed=Math.max(1,Math.min(120,Math.floor((Date.now()-(S.lastPulse||Date.now()))/60000)));
  basePulse();
- traders.forEach(t=>{
-  let a=S.traderAccounts[t.id];a.cash=Math.min(a.max,a.cash+a.max*.001*elapsed);
- });
+ traders.forEach(t=>{let a=S.traderAccounts[t.id];a.cash=Math.min(a.max,a.cash+a.max*.001*elapsed)});
+ beforeListings.forEach((old,id)=>{let now=S.listings.find(x=>x.id===id),filled=old.qty-(now?now.qty:0);if(filled>0&&old.traderId){credit(old.traderId,filled*old.price);changeRep(old.traderId,.2+Math.min(.6,filled*.04))}});
+ beforeBids.forEach((old,id)=>{let now=S.npcBids.find(x=>x.id===id),filled=old.qty-(now?now.qty:0);if(filled>0&&old.traderId){debit(old.traderId,filled*old.price);changeRep(old.traderId,.2+Math.min(.6,filled*.04))}});
  S.listings.forEach(l=>{if(!beforeListings.has(l.id)){let t=traderById(l.traderId);l.price=round2(l.price*(1-rep(t.id)*.00035))}});
  S.npcBids.forEach(b=>{let t=traderById(b.traderId),target=byId(b.item).price*(t.buy-(b.tier-1)*.055)*(1+rep(t.id)*.00035);b.price=round2(Math.max(.01,b.price*.8+target*.2))});
- // Automatic fills performed by the market pulse settle against the relevant trader's wallet.
- S.listings.forEach(l=>{let old=beforeListings.has(l.id);if(!old)return});
  clampQuotes();localStorage.setItem("flea-save",JSON.stringify(S));render();
 };
 const baseRenderMarket=renderMarket;
@@ -177,6 +175,7 @@ render=function(){baseRender();let directory=document.getElementById("traderDire
  let stock=S.listings.filter(l=>l.traderId===t.id).reduce((n,l)=>n+l.qty,0),quotes=S.npcBids.filter(b=>b.traderId===t.id&&b.qty>0).length,r=rep(t.id),a=S.traderAccounts[t.id];
  return '<div class="row"><div><b>'+t.name+'</b><div class="sub">'+t.role+' · '+t.style+'</div><div class="sub">'+t.description+'</div><div class="sub">Specialties: '+t.focus.join(", ")+'</div><div class="sub">Relationship: '+r.toFixed(1)+' / 100 · Funds: '+money(a.cash)+'</div><div class="repbar"><i style="display:block;height:4px;background:var(--gold);width:'+r+'%"></i></div></div><div style="text-align:right"><b>'+stock+' pcs</b><div class="sub">'+quotes+' active buy quotes</div><span class="pill">'+(r>=70?"Trusted":r>=30?"Known":"New contact")+'</span></div></div>'
  }).join("")};
+document.querySelectorAll(".mobile-nav [data-page]").forEach(b=>b.addEventListener("click",()=>nav(b.dataset.page)));
 const style=document.createElement("style");style.textContent=".repbar{height:4px;background:#11181c;margin-top:7px;max-width:180px}.repbar i{display:block;height:4px;background:var(--gold)}";document.head.appendChild(style);
 clampQuotes();localStorage.setItem("flea-save",JSON.stringify(S));render();
 })();
