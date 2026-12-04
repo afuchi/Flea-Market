@@ -38,6 +38,7 @@ try {
   await page.getByRole("button", { name: /Price alert/ }).first().click();
   await page.locator("#alerttarget").fill("999999");
   await page.locator("#confirm").click();
+  console.log("PRICE ALERT DEBUG", await page.locator("#modalbg").evaluate(el => el.classList.contains("open")), await page.locator("#toast").innerText(), await page.evaluate(() => S.priceAlerts));
   assert.equal(await page.locator("#modalbg").evaluate(el => el.classList.contains("open")), false);
 
   await page.locator('[data-page="market"]').first().click();
