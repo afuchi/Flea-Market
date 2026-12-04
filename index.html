@@ -371,6 +371,7 @@ async function fetchItems(){
  if(!response.ok)throw Error("Local Tarkov item database missing (HTTP "+response.status+"). Refresh the repository data first.");
  const payload=await response.json(),items=Array.isArray(payload)?payload:payload.items;
  if(!Array.isArray(items)||items.length<1000)throw Error("Incomplete local Tarkov item database");
+ window.__eftMetadata={updatedAt:payload.updatedAt||null,itemCount:payload.itemCount||items.length,fleaPriceCount:payload.fleaPriceCount||0};
  return items;
 }
 function marketPool(){return S.items.filter(x=>x.marketable!==false&&!x.legacy)}
@@ -531,8 +532,9 @@ function refresh(){
  const feed=$("marketActivity");if(feed)activityUi();
 }
 function showStatus(){
- const total=S.items.filter(x=>!x.legacy).length,eligible=marketPool().length;
- status("TARKOV DATABASE · "+total.toLocaleString()+" ITEMS · "+eligible.toLocaleString()+" FLEA-ELIGIBLE · DATA BY TARKOV.DEV");
+ const total=S.items.filter(x=>!x.legacy).length,eligible=marketPool().length,meta=window.__eftMetadata||{};
+ const date=meta.updatedAt?new Date(meta.updatedAt).toLocaleDateString("en-GB"):"CACHED DATA";
+ status("TARKOV DATABASE · "+total.toLocaleString()+" ITEMS · "+eligible.toLocaleString()+" FLEA-ELIGIBLE · "+Number(meta.fleaPriceCount||0).toLocaleString()+" PRICE RECORDS · "+date);
 }
 function wrappedRenderMarket(){
  if(!ready){baseRenderMarket();$("list").innerHTML='<div class="empty">Tarkov item database is loading. Placeholder goods are hidden.</div>';return}
