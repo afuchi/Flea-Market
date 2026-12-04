@@ -17,6 +17,15 @@ Open `index.html` in a modern browser. Game state is saved in browser local stor
 - Generate trader-specific asking prices and restocking volumes
 - Reprice trader buy quotes according to each desk’s buying stance and quote tier
 - Move reference prices in response to visible supply-versus-demand pressure
+- Track persistent relationships with each trader independently
+- Improve negotiation terms through repeat trading and larger available stock
+- Negotiate item prices directly with individual traders, including counteroffers
+- Give each trader a finite euro-denominated operating budget that replenishes gradually
+- Limit trader buy-quote depth according to available funds
+- Credit trader budgets when players buy their stock and debit them when they buy player goods
+- Adjust trader asking and buying prices according to relationship standing
+- Display each trader’s current funds, relationship level, active quotes, and stock in the Traders directory
+- Include a dedicated six-item mobile navigation bar
 - Search, category filtering, and sorting
 - Inspect item details, market depth, visible sell-side asks, your own open bids, and three simulated trader buy-quote levels per item
 - Sell inventory into the best eligible trader quote, consuming quote depth from the highest bid downward
@@ -50,4 +59,4 @@ The repository is structured as a static site. Enable GitHub Pages in **Settings
 
 ## Development direction
 
-The next focus is making the market economy more convincing: differentiated trader behaviour, more meaningful supply and demand, and clearer market information. The prototype remains deliberately focused on trading rather than adding a world or combat loop.
+The next focus is deepening the trading economy while keeping the game focused on the marketplace. The prototype deliberately excludes a world or combat loop.
