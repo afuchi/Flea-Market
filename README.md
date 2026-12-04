@@ -12,7 +12,11 @@ Open `index.html` in a modern browser. Game state is saved in browser local stor
 
 - Browse a catalogue of 46 tradable goods across seven categories
 - Additive catalogue migration: existing saves receive newly introduced items and stock without resetting balance, inventory, orders, or history
-- Browse simulated trader listings from four differentiated independent traders\n- Compare trader specialties, stock levels, quote depth, buying appetite, and pricing behaviour in a dedicated Traders page\n- Generate trader-specific asking prices and restocking volumes\n- Reprice trader buy quotes according to each desk’s buying stance and quote tier\n- Move reference prices in response to visible supply-versus-demand pressure
+- Browse simulated trader listings from four differentiated independent traders
+- Compare trader specialties, stock levels, quote depth, buying appetite, and pricing behaviour in a dedicated Traders page
+- Generate trader-specific asking prices and restocking volumes
+- Reprice trader buy quotes according to each desk’s buying stance and quote tier
+- Move reference prices in response to visible supply-versus-demand pressure
 - Search, category filtering, and sorting
 - Inspect item details, market depth, visible sell-side asks, your own open bids, and three simulated trader buy-quote levels per item
 - Sell inventory into the best eligible trader quote, consuming quote depth from the highest bid downward
