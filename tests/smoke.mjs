@@ -98,12 +98,29 @@ try {
   const saleResult = await page.evaluate(({ item, buyer }) => ({
     bidRemaining: S.userBids.some(x => x.id === "smoke-user-bid"),
     buyerWallet: S.marketUsers.find(x => x.id === buyer).wallet,
+    buyerInventory: S.marketUsers.find(x => x.id === buyer).inventory.find(x => x.item === item)?.qty || 0,
     inventory: S.inventory.find(x => x.item === item)?.qty || 0,
     activity: S.marketActivity.some(x => /bought.*from you/i.test(x.message))
   }), { item: inventoryItem.item, buyer });
   assert.equal(saleResult.bidRemaining, false, "simulated user bid should be filled by player sale");
   assert.ok(saleResult.inventory < inventoryItem.qty, "player inventory should decrease after selling");
   assert.ok(await page.evaluate(() => S.balance) > balanceBeforeSale, "player should receive sale proceeds");
+  assert.ok(saleResult.buyerInventory > 0, "simulated buyer should receive the purchased item");
+
+  const botOfferFill = await page.evaluate(() => {
+    const item = S.items.find(x => x.marketable && !x.legacy && !S.listings.some(l => l.item === x.id) && !S.npcBids.some(b => b.item === x.id) && !S.userBids.some(b => b.item === x.id));
+    const buyer = S.marketUsers[3];
+    buyer.wallet = Math.max(buyer.wallet, 500);
+    const before = buyer.inventory.find(x => x.item === item.id)?.qty || 0;
+    S.offers.push({ id: "smoke-agent-buys-offer", item: item.id, price: 0.01, qty: 1, owner: "player" });
+    S.userBids.push({ id: "smoke-agent-buys-offer-bid", item: item.id, price: 100, qty: 1, userId: buyer.id });
+    S.lastPulse = Date.now() - 60000;
+    pulseMarket();
+    return { offerLeft: S.offers.some(x => x.id === "smoke-agent-buys-offer"), bidLeft: S.userBids.some(x => x.id === "smoke-agent-buys-offer-bid"), qty: buyer.inventory.find(x => x.item === item.id)?.qty || 0, before };
+  });
+  assert.equal(botOfferFill.offerLeft, false, "simulated buyer should fill the player's resting sell offer");
+  assert.equal(botOfferFill.bidLeft, false, "simulated buyer order should be consumed");
+  assert.ok(botOfferFill.qty > botOfferFill.before, "simulated buyer should receive the item from the player's offer");
 
   await page.locator('[data-page="market"]').first().click();
   await page.locator("#search").fill("");
