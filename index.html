@@ -368,7 +368,7 @@ function normalize(x){
  return {id:"eft_"+x.id,eftId:x.id,name:x.name||x.shortName,shortName:x.shortName||x.name,cat,icon:"▦",iconUrl:x.iconLink||x.gridImageLink||"",wikiUrl:x.wikiLink||"",base:Math.max(.01,Math.round(Number(x.basePrice||rub))/100),price,demand:Math.abs(Number(x.changeLast48hPercent||0))>12?"High":Math.abs(Number(x.changeLast48hPercent||0))>4?"Medium":"Low",change:Number(x.changeLast48hPercent||0),weight:Number(x.weight||0),width:Number(x.width||1),height:Number(x.height||1),eftTypes:types,marketable:!types.includes("noFlea"),minLevelForFlea:x.minLevelForFlea??null};
 }
 async function fetchItems(){
- const response=await fetch("data/tarkov-items.json",{cache:"no-store"});
+ const response=await fetch("data/tarkov-items.json");
  if(!response.ok)throw Error("Local Tarkov item database missing (HTTP "+response.status+"). Refresh the repository data first.");
  const payload=await response.json(),items=Array.isArray(payload)?payload:payload.items;
  if(!Array.isArray(items)||items.length<1000)throw Error("Incomplete local Tarkov item database");
