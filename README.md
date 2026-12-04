@@ -14,7 +14,7 @@ A Chromium end-to-end smoke suite runs on pushes to `main`. It exercises initial
 
 ## Current prototype
 
-- Browse a catalogue of 46 tradable goods across seven categories
+- Browse a catalogue of 45 tradable goods across seven categories
 - Additive catalogue migration: existing saves receive newly introduced items and stock without resetting balance, inventory, orders, or history
 - Browse simulated trader listings from four differentiated independent traders
 - Compare trader specialties, stock levels, quote depth, buying appetite, and pricing behaviour in a dedicated Traders page
