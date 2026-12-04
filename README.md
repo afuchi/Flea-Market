@@ -22,6 +22,11 @@ Open `index.html` in a modern browser. Game state is saved in browser local stor
 - Apply elapsed market cycles on return, capped at 120 minutes
 - View trader buy quotes and your own bids in the item order book
 - Balance, trader reputation, and trade history
+- Item price history charts and a persistent watchlist
+- Automatic fills for resting player bids as NPC listings restock
+- Automatic fills for player sell offers when simulated trader bids replenish
+- Listing fees, net-worth accounting, and offline market progression
+- Dedicated compact mobile navigation
 
 ## Current limitations
 
