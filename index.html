@@ -91,4 +91,94 @@ sell.onclick=sellItem;
 function simpleRows(){watchlist.innerHTML=S.watchlist.length?S.watchlist.map(id=>{let i=byId(id);return i?`<div class="row"><div class="item"><div class="ico">${i.icon}</div><div><b>${i.name}</b><div class="sub">${i.cat} · ${i.demand} demand</div></div></div><div style="text-align:right"><b>${money(i.price)}</b><div class="sub ${i.change>=0?"up":"down"}">${i.change>0?"+":""}${i.change}%</div><button class="btn" data-inspect="${id}">Inspect</button></div></div>`: ""}).join(""):'<div class="empty">Your watchlist is empty. Add items from their inspection panel.</div>';document.querySelectorAll("[data-inspect]").forEach(b=>b.onclick=()=>{let id=b.dataset.inspect;S.selected=marketAsks().find(x=>x.item===id)?.id||null;nav("market")});orders.innerHTML=S.orders.length?S.orders.map(o=>`<div class="row"><div><b>${byId(o.item).name}</b><div class="sub">${o.qty} wanted · ${money(o.price)} each · ${money(o.reserved)} reserved</div></div><div><span class="pill">OPEN</span> <button class="btn" data-cancel="${o.id}">Cancel</button></div></div>`).join(""):'<div class="empty">No active purchase orders.</div>';document.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>{let o=S.orders.find(x=>x.id===b.dataset.cancel);S.balance+=o.reserved;S.orders=S.orders.filter(x=>x.id!==o.id);S.history.unshift({kind:"Bid cancelled",name:byId(o.item).name,qty:o.qty,total:o.reserved,when:new Date().toLocaleString()});save();notify("Funds returned")});offers.innerHTML=S.offers.length?S.offers.map(o=>`<div class="row"><div><b>${byId(o.item).name}</b><div class="sub">${o.qty} listed · ${money(o.price)} each · fee paid ${money(o.fee||0)}</div></div><div><span class="pill">ACTIVE</span> <button class="btn" data-withdraw="${o.id}">Withdraw</button></div></div>`).join(""):'<div class="empty">No active offers.</div>';document.querySelectorAll("[data-withdraw]").forEach(b=>b.onclick=()=>{let o=S.offers.find(x=>x.id===b.dataset.withdraw);addStock(o.item,o.qty);S.offers=S.offers.filter(x=>x.id!==o.id);save();notify("Offer withdrawn")});inventory.innerHTML=S.inventory.length?S.inventory.map(x=>`<div class="row"><div class="item"><div class="ico">${byId(x.item).icon}</div><b>${byId(x.item).name}</b></div><b>${x.qty} pcs</b></div>`).join(""):'<div class="empty">Storage is empty.</div>';traderDirectory.innerHTML=traders.map(t=>{let stock=S.listings.filter(l=>l.traderId===t.id).reduce((n,l)=>n+l.qty,0),quotes=S.npcBids.filter(b=>b.traderId===t.id).length;return `<div class="row"><div><b>${t.name}</b><div class="sub">${t.role} · ${t.style}</div><div class="sub">${t.description}</div><div class="sub">Specialties: ${t.focus.join(", ")}</div></div><div style="text-align:right"><b>${stock} pcs</b><div class="sub">${quotes} buy quotes</div><span class="pill">${t.buy>1?"Strong bids":t.buy<.95?"Conservative bids":"Balanced bids"}</span></div></div>`}).join("");history.innerHTML=S.history.length?S.history.map(x=>`<div class="row"><div><b>${x.kind}: ${x.name}</b><div class="sub">${x.qty} units · ${x.when}</div></div><b>${money(x.total)}</b></div>`).join(""):'<div class="empty">No trading activity yet.</div>'}
 function render(){stats();renderMarket();simpleRows();let e=S.marketEvent;if(e){marketEvent.innerHTML=`<b>MARKET BULLETIN · ${e.kind==="shortage"?"SHORTAGE":"SURPLUS"}</b> &nbsp; ${e.category}: ${e.title}. ${e.description} <span style="float:right;color:var(--muted)">${Math.max(0,Math.ceil((e.endsAt-Date.now())/60000))} min</span>`}else marketEvent.textContent="No active market bulletin."}
 ["search","category","sort"].forEach(id=>document.getElementById(id).addEventListener(id==="search"?"input":"change",renderMarket));document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMarket()});pulseMarket();render();setInterval(()=>{pulseMarket();render()},60000);
-</script></body></html>
+</script>
+<script>
+(function(){
+const traderCashSeed={northline:30000,foundry:42000,civic:18000,relay:24000};
+if(!S.traderAccounts)S.traderAccounts={};
+if(!S.traderStanding)S.traderStanding={};
+traders.forEach(t=>{
+ if(!S.traderAccounts[t.id])S.traderAccounts[t.id]={cash:traderCashSeed[t.id],max:traderCashSeed[t.id]*1.5};
+ let a=S.traderAccounts[t.id];if(!Number.isFinite(a.cash))a.cash=traderCashSeed[t.id];if(!Number.isFinite(a.max))a.max=traderCashSeed[t.id]*1.5;
+ if(!Number.isFinite(S.traderStanding[t.id]))S.traderStanding[t.id]=0;
+});
+function cash(id){return S.traderAccounts[id].cash}
+function rep(id){return S.traderStanding[id]||0}
+function changeRep(id,n){S.traderStanding[id]=Math.max(0,Math.min(100,rep(id)+n))}
+function credit(id,n){if(id&&S.traderAccounts[id])S.traderAccounts[id].cash=Math.min(S.traderAccounts[id].max,S.traderAccounts[id].cash+n)}
+function debit(id,n){if(!id||!S.traderAccounts[id]||cash(id)+.0001<n)return false;S.traderAccounts[id].cash=Math.max(0,cash(id)-n);return true}
+function clampQuotes(){S.npcBids.forEach(b=>{if(!b.traderId)b.traderId=traderForCategory(byId(b.item)?.cat||"Materials",b.tier||1).id;b.qty=Math.max(0,Math.min(b.qty,Math.floor(cash(b.traderId)/Math.max(.01,b.price))))})}
+S.listings.forEach(l=>{if(!l.traderId)l.traderId=traderForCategory(byId(l.item)?.cat||"Materials",l.qty).id});
+clampQuotes();
+let pending=null;
+function snapshot(kind){pending={kind,listings:S.listings.map(x=>({id:x.id,qty:x.qty,traderId:x.traderId,price:x.price})),bids:S.npcBids.map(x=>({id:x.id,qty:x.qty,traderId:x.traderId,price:x.price}))}}
+function settlePending(){
+ if(!pending)return;
+ let before=pending;
+ if(before.kind!=="sell"){
+  before.listings.forEach(old=>{let now=S.listings.find(x=>x.id===old.id),sold=old.qty-(now?now.qty:0);if(sold>0&&old.traderId){credit(old.traderId,sold*old.price);changeRep(old.traderId,.2+Math.min(.6,sold*.04))}});
+ }
+ if(before.kind!=="buy"){
+  before.bids.forEach(old=>{let now=S.npcBids.find(x=>x.id===old.id),filled=old.qty-(now?now.qty:0);if(filled>0&&old.traderId){let paid=filled*old.price;debit(old.traderId,paid);changeRep(old.traderId,.2+Math.min(.6,filled*.04))}});
+ }
+ pending=null;clampQuotes();
+}
+const baseSave=save;
+save=function(){settlePending();localStorage.setItem("flea-save",JSON.stringify(S));baseSave()};
+const baseBuy=buyListing;
+buyListing=function(id){snapshot("buy");baseBuy(id)};
+const baseBid=placeBid;
+placeBid=function(id){snapshot("buy");baseBid(id)};
+const baseSell=sellItem;
+sellItem=function(){snapshot("sell");baseSell()};
+const basePulse=pulseMarket;
+pulseMarket=function(){
+ let beforeListings=new Set(S.listings.map(x=>x.id)),beforeBids=new Map(S.npcBids.map(x=>[x.id,x.qty]));
+ let elapsed=Math.max(1,Math.min(120,Math.floor((Date.now()-(S.lastPulse||Date.now()))/60000)));
+ basePulse();
+ traders.forEach(t=>{
+  let a=S.traderAccounts[t.id];a.cash=Math.min(a.max,a.cash+a.max*.001*elapsed);
+ });
+ S.listings.forEach(l=>{if(!beforeListings.has(l.id)){let t=traderById(l.traderId);l.price=round2(l.price*(1-rep(t.id)*.00035))}});
+ S.npcBids.forEach(b=>{let t=traderById(b.traderId),target=byId(b.item).price*(t.buy-(b.tier-1)*.055)*(1+rep(t.id)*.00035);b.price=round2(Math.max(.01,b.price*.8+target*.2))});
+ // Automatic fills performed by the market pulse settle against the relevant trader's wallet.
+ S.listings.forEach(l=>{let old=beforeListings.has(l.id);if(!old)return});
+ clampQuotes();localStorage.setItem("flea-save",JSON.stringify(S));render();
+};
+const baseRenderMarket=renderMarket;
+renderMarket=function(){baseRenderMarket();document.querySelectorAll(".listing").forEach(el=>{let l=S.listings.find(x=>x.id===el.dataset.id);if(l&&l.traderId){let sub=el.querySelector(".sub");if(sub)sub.textContent=byId(l.item).cat+" · "+traderName(l.traderId)}})};
+function negotiate(id){
+ let l=S.listings.find(x=>x.id===id);if(!l||l.qty<1){notify("That listing is no longer available");return}
+ let t=traderById(l.traderId),standing=rep(t.id),discount=.012+standing*.00032+Math.min(.012,Math.max(0,l.qty-3)*.001),floor=round2(l.price*(1-discount)),item=byId(l.item);
+ modal("Negotiate with "+t.name,item.name+" · current ask "+money(l.price),
+  '<div class="field"><label>Offer per unit</label><input id="offerprice" type="number" min="0.01" step="0.01" value="'+floor+'"></div><div class="field"><label>Quantity</label><input id="offerqty" type="number" min="1" max="'+l.qty+'" value="1"></div><div class="note">Counteroffer floor: '+money(floor)+'. Better relationships and larger available stock improve your bargaining position.</div>',
+  ()=>{
+   let current=S.listings.find(x=>x.id===id),price=round2(+offerprice.value),qty=Math.floor(+offerqty.value);
+   if(!current||qty<1||qty>current.qty||price<.01){notify("Listing changed. Check quantity and price.");return false}
+   if(price<floor){notify(t.name+" counters at "+money(floor)+" per unit");return false}
+   let total=price*qty;if(total>S.balance){notify("Insufficient balance");return false}
+   current.qty-=qty;if(!current.qty)S.listings=S.listings.filter(x=>x.id!==id);
+   S.balance-=total;credit(t.id,total);changeRep(t.id,.5+Math.min(1,qty*.08));addStock(item.id,qty);
+   S.history.unshift({kind:"Negotiated purchase",name:item.name+" · "+t.name,qty,total,when:new Date().toLocaleString()});
+   S.selected=null;save();notify("Deal accepted · "+money(total));
+  });
+}
+const baseRenderDetail=renderDetail;
+renderDetail=function(){
+ baseRenderDetail();
+ let l=S.listings.find(x=>x.id===S.selected);
+ if(!l||!l.traderId)return;
+ let actions=detail.querySelector(".actions");if(!actions)return;
+ let b=document.createElement("button");b.className="btn";b.textContent="Negotiate";b.onclick=()=>negotiate(l.id);actions.appendChild(b);
+ let heading=detail.querySelector(".detailbody .sub");if(heading){let line=document.createElement("div");line.className="sub";line.style.marginTop="5px";line.textContent="Relationship with "+traderName(l.traderId)+": "+rep(l.traderId).toFixed(1)+" / 100";heading.after(line)}
+};
+const baseRender=render;
+render=function(){baseRender();let directory=document.getElementById("traderDirectory");if(!directory)return;directory.innerHTML=traders.map(t=>{
+ let stock=S.listings.filter(l=>l.traderId===t.id).reduce((n,l)=>n+l.qty,0),quotes=S.npcBids.filter(b=>b.traderId===t.id&&b.qty>0).length,r=rep(t.id),a=S.traderAccounts[t.id];
+ return '<div class="row"><div><b>'+t.name+'</b><div class="sub">'+t.role+' · '+t.style+'</div><div class="sub">'+t.description+'</div><div class="sub">Specialties: '+t.focus.join(", ")+'</div><div class="sub">Relationship: '+r.toFixed(1)+' / 100 · Funds: '+money(a.cash)+'</div><div class="repbar"><i style="display:block;height:4px;background:var(--gold);width:'+r+'%"></i></div></div><div style="text-align:right"><b>'+stock+' pcs</b><div class="sub">'+quotes+' active buy quotes</div><span class="pill">'+(r>=70?"Trusted":r>=30?"Known":"New contact")+'</span></div></div>'
+ }).join("")};
+const style=document.createElement("style");style.textContent=".repbar{height:4px;background:#11181c;margin-top:7px;max-width:180px}.repbar i{display:block;height:4px;background:var(--gold)}";document.head.appendChild(style);
+clampQuotes();localStorage.setItem("flea-save",JSON.stringify(S));render();
+})();
+</script>
+</body></html>
