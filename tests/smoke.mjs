@@ -60,7 +60,7 @@ try {
 
   await page.locator('[data-page="market"]').first().click();
   await page.locator("#sell").click();
-  await page.locator("#sellprice").fill("99999");
+  await page.locator("#sellprice").fill("1000");
   await page.locator("#sellqty").fill("1");
   await page.locator("#confirm").click();
   await page.locator('[data-page="offers"]').first().click();
