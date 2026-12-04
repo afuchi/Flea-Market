@@ -355,7 +355,7 @@ function ui(){
  if(!$("eftDataStatus")){const e=document.createElement("div");e.id="eftDataStatus";e.className="eft-status";toolbar.insertAdjacentElement("afterend",e)}
  if(!$("eftCatalogResults")){const e=document.createElement("div");e.id="eftCatalogResults";e.className="catalog-results";e.hidden=true;$("eftDataStatus").insertAdjacentElement("afterend",e)}
  if(!$("marketActivity")){const e=document.createElement("div");e.id="marketActivity";e.className="market-activity";$("marketEvent").insertAdjacentElement("afterend",e)}
- if(!$("activeUserStat")){const e=document.createElement("div");e.className="stat";e.id="activeUserStat";e.innerHTML='<span>Simulated users</span><b id="activeUserCount">0</b>';$(".stats").appendChild(e)}
+ if(!$("activeUserStat")){const e=document.createElement("div");e.className="stat";e.id="activeUserStat";e.innerHTML='<span>Simulated users</span><b id="activeUserCount">0</b>';document.querySelector(".stats").appendChild(e)}
  const tabs=$("page-market").querySelector(".tabs");
  if(tabs&&!tabs.querySelector('[data-filter="marketUser"]')){const b=document.createElement("button");b.dataset.filter="marketUser";b.textContent="User listings";tabs.appendChild(b);b.onclick=()=>{tabs.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMarket()}}
 }
