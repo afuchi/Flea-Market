@@ -1,5 +1,7 @@
 # Flea Market
 
+The in-game economy uses **euros (€)**. Existing rouble-denominated browser saves are converted to euros automatically at a 100:1 rate while preserving their relative purchasing power.
+
 A standalone browser game prototype focused entirely on a Tarkov-inspired player marketplace. No map, combat, or exploration.
 
 ## Run locally
@@ -20,7 +22,7 @@ Open `index.html` in a modern browser. Game state is saved in browser local stor
 - Place purchase orders with reserved funds, instant fills, and resting unfilled bids
 - Match bids against the cheapest available trader asks, including partial fills and price improvement
 - List player sell offers in the market, with immediate fills against simulated trader bids
-- Charge a 2% listing fee (minimum ₽10) on offers that remain listed
+- Charge a 2% listing fee (minimum €0.10) on offers that remain listed
 - Simulate market activity every minute with NPC restocking, bid replenishment, and small price movements
 - Apply elapsed market cycles on return, capped at 120 minutes
 - View trader buy quotes and your own bids in the item order book
