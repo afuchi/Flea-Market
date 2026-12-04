@@ -12,7 +12,8 @@ Open `index.html` in a modern browser. Game state is saved in browser local stor
 - Additive catalogue migration: existing saves receive newly introduced items and stock without resetting balance, inventory, orders, or history
 - Browse simulated trader listings
 - Search, category filtering, and sorting
-- Inspect item details, market depth, visible sell-side asks, and your own open bids
+- Inspect item details, market depth, visible sell-side asks, your own open bids, and three simulated trader buy-quote levels per item
+- Sell inventory into the best eligible trader quote, consuming quote depth from the highest bid downward
 - Buy quantities across multiple trader listings, automatically filling the cheapest asks first
 - Store purchased inventory
 - Create and withdraw sell offers
