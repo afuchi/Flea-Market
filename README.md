@@ -14,7 +14,10 @@ Open `index.html` in a modern browser. Game state is saved in browser local stor
 - Buy items from individual listings
 - Store purchased inventory
 - Create and withdraw sell offers
-- Place purchase orders with reserved funds
+- Place purchase orders with reserved funds, instant fills, and resting unfilled bids
+- Match bids against the cheapest available trader asks, including partial fills and price improvement
+- List player sell offers in the market, with immediate fills against simulated trader bids
+- View trader buy quotes and your own bids in the item order book
 - Balance, trader reputation, and trade history
 
 ## Current limitations
