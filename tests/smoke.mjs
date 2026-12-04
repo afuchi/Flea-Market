@@ -128,15 +128,15 @@ try {
   assert.equal(await page.evaluate(() => S.listings.some(x => x.id === "smoke-agent-ask")), false, "simulated users should trade with each other");
   assert.ok(await page.locator("#marketActivity").innerText().then(x => /bought|sold|initialized/i.test(x)), "market activity feed should show simulated activity");
   assert.ok(await page.evaluate(() => Object.values(S.priceHistory).some(points => points.length > 1)), "market pulse should append price history");
-  const persistenceBefore = await page.evaluate(() => { const it = S.items.find(x => x.marketable && !x.legacy); addStock(it.id, 1); save(); const saved = JSON.parse(localStorage.getItem("flea-save")); const refs = new Set([...(S.inventory||[]).map(x=>x.item),...(S.orders||[]).map(x=>x.item),...(S.offers||[]).map(x=>x.item),...(S.watchlist||[]),...Object.keys(S.priceAlerts||{}),...(S.listings||[]).map(x=>x.item),...(S.npcBids||[]).map(x=>x.item),...(S.userBids||[]).map(x=>x.item)]); return { id: it.id, liveQty: S.inventory.find(x => x.item === it.id)?.qty || 0, savedQty: saved.inventory.find(x => x.item === it.id)?.qty || 0, savedItem: saved.items.some(x => x.id === it.id), savedItemCount: saved.items.length, saveBytes: localStorage.getItem("flea-save").length, totalItems: S.items.length, toJSON: typeof S.items.toJSON, compactCount: typeof S.items.toJSON === "function" ? S.items.toJSON().length : -1, refs: refs.size, listings: S.listings.length, inventory: S.inventory.length, userBids: S.userBids.length, npcBids: S.npcBids.length, watchlist: S.watchlist.length, alerts: Object.keys(S.priceAlerts||{}).length }; });
-  console.log("PERSISTENCE BEFORE RELOAD", JSON.stringify(persistenceBefore));
+  assert.ok(await page.evaluate(() => S.listings.length < 1000), "the full catalogue must not create one listing per item");
+  const persistenceBefore = await page.evaluate(() => { const it = S.items.find(x => x.marketable && !x.legacy); addStock(it.id, 1); save(); const saved = JSON.parse(localStorage.getItem("flea-save")); return { savedItemCount: saved.items.length, saveBytes: localStorage.getItem("flea-save").length }; });
+  assert.ok(persistenceBefore.savedItemCount < 1000, "game saves should retain active item references, not duplicate the full catalogue");
+  assert.ok(persistenceBefore.saveBytes < 1000000, "game save should remain comfortably within browser storage limits");
 
   await page.reload();
   await page.waitForFunction(() => window.__eftDatabaseReady === true, null, { timeout: 90000 });
-  assert.ok(await page.evaluate(() => S.items.filter(x => !x.legacy).length > 1000), "Tarkov catalogue should survive reload through cache/API");
+  assert.ok(await page.evaluate(() => S.items.filter(x => !x.legacy).length > 1000), "Tarkov catalogue should reload from the checked-in database");
   assert.ok(await page.evaluate(() => S.marketUsers.length === 24), "simulated user accounts should persist");
-  const persistenceAfter = await page.evaluate(() => ({ inventory: S.inventory, savedItems: S.items.length, matching: S.inventory.map(x => ({ id: x.item, found: !!S.items.find(i => i.id === x.item) })) }));
-  console.log("PERSISTENCE AFTER RELOAD", JSON.stringify(persistenceAfter));
   assert.ok(await page.evaluate(() => S.inventory.some(x => x.qty > 0 && S.items.some(i => i.id === x.item))), "item references in storage should survive compact save/reload");
   assert.ok(await page.evaluate(() => S.listings.some(x => x.owner === "marketUser") && S.userBids.length > 0), "simulated user market books should persist");
   await page.setViewportSize({ width: 390, height: 844 });
