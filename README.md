@@ -8,6 +8,8 @@ Open `index.html` in a modern browser. Game state is saved in browser local stor
 
 ## Current prototype
 
+- Browse a catalogue of 46 tradable goods across seven categories
+- Additive catalogue migration: existing saves receive newly introduced items and stock without resetting balance, inventory, orders, or history
 - Browse simulated trader listings
 - Search, category filtering, and sorting
 - Inspect item details, market depth, visible sell-side asks, and your own open bids
@@ -36,10 +38,6 @@ This is a single-player local simulation. Listings and NPC supply are generated 
 
 The repository is structured as a static site. Enable GitHub Pages in **Settings → Pages**, choose **Deploy from a branch**, select `main` and `/ (root)`, then save. The game will be served from `index.html`.
 
-## Next development priorities
+## Development direction
 
-1. Expand the item catalogue and improve item-specific presentation.
-2. Add deeper price history, charts, and market statistics.
-3. Improve NPC trader behaviour and supply/demand response.
-4. Add progression and unlocks only if they strengthen the trading loop.
-5. Introduce a backend only when the local economic loop is proven fun.
+The next focus is making the market economy more convincing: differentiated trader behaviour, more meaningful supply and demand, and clearer market information. The prototype remains deliberately focused on trading rather than adding a world or combat loop.
