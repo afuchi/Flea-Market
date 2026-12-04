@@ -434,7 +434,7 @@ function matchUserOrders(){
   const offers=S.offers.filter(x=>x.item===b.item&&x.price<=b.price).sort((a,c)=>a.price-c.price);
   offers.forEach(o=>{
    if(b.qty<=0)return;const qty=Math.min(b.qty,o.qty),cost=qty*o.price;if(cost>buyer.wallet)return;
-   buyer.wallet-=cost;b.qty-=qty;o.qty-=qty;S.balance+=cost;buyer.trades++;
+   buyer.wallet-=cost;b.qty-=qty;o.qty-=qty;S.balance+=cost;buyer.trades++;const bought=buyer.inventory.find(x=>x.item===b.item);if(bought)bought.qty+=qty;else buyer.inventory.push({item:b.item,qty});
    S.history.unshift({kind:"Sold to "+buyer.name,name:byItem(b.item)?.name||"Item",qty,total:cost,when:new Date().toLocaleString()});
    note(buyer.name+" bought "+qty+" × "+(byItem(b.item)?.shortName||"item")+" from you","player");
    if(!o.qty)S.offers=S.offers.filter(x=>x.id!==o.id);
@@ -520,7 +520,7 @@ function customSell(){
   const fee=left?Math.max(.10,Math.round(p*left*.02*100)/100):0;if(fee>S.balance){notify("Insufficient balance for listing fee");return false}
   plan.forEach(x=>{
    if(x.bid.kind==="trader"){const real=S.npcBids.find(b=>b.id===x.bid.id);if(real)real.qty-=x.qty;if(real?.traderId&&S.traderAccounts?.[real.traderId])S.traderAccounts[real.traderId].cash=Math.max(0,S.traderAccounts[real.traderId].cash-x.qty*real.price)}
-   else{const real=S.userBids.find(b=>b.id===x.bid.id),buyer=real&&byUser(real.userId);if(real)real.qty-=x.qty;if(buyer){buyer.wallet-=x.qty*x.bid.price;buyer.trades++;note(buyer.name+" bought "+x.qty+" × "+byItem(r.item).shortName+" from you","player")}}
+   else{const real=S.userBids.find(b=>b.id===x.bid.id),buyer=real&&byUser(real.userId);if(real)real.qty-=x.qty;if(buyer){buyer.wallet-=x.qty*x.bid.price;buyer.trades++;const stock=buyer.inventory.find(v=>v.item===r.item);if(stock)stock.qty+=x.qty;else buyer.inventory.push({item:r.item,qty:x.qty});note(buyer.name+" bought "+x.qty+" × "+byItem(r.item).shortName+" from you","player")}}
   });
   S.userBids=S.userBids.filter(x=>x.qty>0);S.npcBids=S.npcBids.filter(x=>x.qty>0);r.qty-=n;S.inventory=S.inventory.filter(x=>x.qty>0);
   if(filled){S.balance+=earned;S.history.unshift({kind:"Sold to market bids",name:byItem(r.item).name,qty:filled,total:earned,when:new Date().toLocaleString()})}
