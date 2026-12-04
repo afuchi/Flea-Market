@@ -8,6 +8,10 @@ A standalone browser game prototype focused entirely on a Tarkov-inspired player
 
 Open `index.html` in a modern browser. Game state is saved in browser local storage.
 
+## Browser tests
+
+A Chromium end-to-end smoke suite runs on pushes to `main`. It exercises initial load, search, watchlist and price alerts, purchases, resting bids and cancellation, sell offers and withdrawal, trader negotiation, market pulses, saved state, and mobile navigation. The workflow also fails on uncaught browser JavaScript errors.
+
 ## Current prototype
 
 - Browse a catalogue of 46 tradable goods across seven categories
