@@ -4,12 +4,12 @@ A standalone browser-based flea-market simulation inspired by Escape from Tarkov
 
 ## Game item database
 
-- Loads the English Escape from Tarkov item database from the community-maintained [Tarkov.dev API](https://tarkov.dev/api).
+- Uses a checked-in English Escape from Tarkov item database generated from the community-maintained [Tarkov.dev API](https://tarkov.dev/api). A GitHub Actions job refreshes it daily and when the fetch script changes.
 - Includes the source item IDs, names, categories, item types, dimensions, weights, item icons and wiki links where provided.
 - Includes flea-restricted items in the searchable catalogue and marks whether an item is flea eligible.
 - Search covers the full imported item catalogue, not only items with active listings.
 - Uses the source average flea price, last low price or base price as the reference value. Source rouble values are divided by 100 for the prototype's euro display scale. This is a game-economy conversion, not a live currency exchange rate.
-- Attempts to cache the item catalogue separately in browser storage. If the source API is unavailable and no cache exists, the market pauses and clearly reports the error rather than presenting the old placeholder goods as Tarkov items.
+- The browser caches the imported catalogue separately. If the checked-in database and browser cache are unavailable, the market pauses and clearly reports the error rather than presenting placeholder goods as Tarkov items.
 
 Tarkov.dev is a community data source, not an official Battlestate Games service. Escape from Tarkov names and game assets are the property of Battlestate Games and their respective rights holders.
 
@@ -19,7 +19,7 @@ Tarkov.dev is a community data source, not an official Battlestate Games service
 - Users create sell listings and reserved buy orders.
 - Users buy from and sell to one another, including partial fills.
 - Users can buy the player's sell offers.
-- The player can buy simulated user listings and receive the seller's proceeds are credited to that user's wallet.
+- The player can buy simulated user listings and receive the seller receives the proceeds in that user's wallet.
 - Resting player buy orders can fill against simulated user listings.
 - User listings age, reprice and can be withdrawn by their owners.
 - A market activity feed records simulated transactions.
@@ -43,7 +43,7 @@ The existing independent trader desks remain as additional simulated counterpart
 
 ## Run locally
 
-Open `index.html` in a modern browser with internet access for the Tarkov.dev item database. Market state and simulated accounts are stored in browser local storage.
+Open `index.html` in a modern browser. The checked-in item database is loaded from `data/tarkov-items.json`; internet access is only needed to refresh that file. Market state and simulated accounts are stored in browser local storage.
 
 ## Browser tests
 
