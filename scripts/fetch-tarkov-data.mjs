@@ -1,18 +1,11 @@
 import { mkdir, writeFile } from "node:fs/promises";
 
-const endpoint = "https://api.tarkov.dev/graphql";
-const query = "query FleaMarketItems { items(lang: en) { id name shortName basePrice width height iconLink gridImageLink wikiLink types avg24hPrice lastLowPrice low24hPrice high24hPrice changeLast48hPercent weight minLevelForFlea category { name } categories { name } } }";
-
-const response = await fetch(endpoint, {
-  method: "POST",
-  headers: { "content-type": "application/json", accept: "application/json", "user-agent": "FleaMarketPrototype/1.0 (GitHub repository afuchi/Flea-Market)" },
-  body: JSON.stringify({ query })
-});
-if (!response.ok) throw new Error("Tarkov.dev HTTP " + response.status + ": " + (await response.text()).slice(0, 1800));
+const endpoint = "https://api.tarkov-stammtisch.de/api/items?limit=2&offset=0&lang=en";
+const response = await fetch(endpoint, { headers: { accept: "application/json", "user-agent": "FleaMarketPrototype/1.0" } });
+console.log("STATUS", response.status);
 const payload = await response.json();
-if (payload.errors?.length) throw new Error(payload.errors.map(x => x.message).join("; "));
-if (!Array.isArray(payload.data?.items)) throw new Error("Tarkov.dev returned no item array");
-
+console.log("SAMPLE", JSON.stringify(payload.data?.[0] || payload).slice(0, 5000));
+throw new Error("Probe only");
 const items = payload.data.items.filter(x => x?.id && x?.name).map(x => {
   const types = Array.isArray(x.types) ? x.types : [];
   const category = x.category?.name || x.categories?.[0]?.name || "Other";
